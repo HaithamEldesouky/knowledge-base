@@ -1,0 +1,163 @@
+@page
+@using ITKnowledgeBase.Models
+@model ITKnowledgeBase.Pages.Approvals.IndexModel
+@using ITKnowledgeBase.Pages.Approvals
+@using Microsoft.AspNetCore.Html
+@inject ITKnowledgeBase.Services.HtmlSanitizerService Sanitizer
+@{
+    ViewData["Title"] = "Approvals";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Approvals</h1>
+        <p class="kb-sub">Changes waiting for a decision. Approving applies the change as submitted, and a draft stays a draft; Edit then approve lets you correct it first; rejecting throws it away and tells the author why.</p>
+    </div>
+</div>
+
+@if (!Model.Pending.Any())
+{
+    <div class="kb-empty">
+        <p class="mb-0">Nothing is waiting for approval. 🎉</p>
+    </div>
+}
+else
+{
+    @foreach (var change in Model.Pending)
+    {
+        var link = ITKnowledgeBase.Pages.Approvals.IndexModel.LinkFor(change);
+        var diffs = Model.Diff(change);
+        var linkSummary = Model.LinkSummaryFor(change);
+        // A link's two ends and an upload's files are what the reviewer needs; the payload behind
+        // them is raw ids and JSON, so the field table is left out when one of these says it all.
+        var summaryLine = linkSummary ?? ApprovalService.FilesLine(change);
+        <div class="kb-detail-card kb-approval">
+            <div class="kb-approval-head">
+                <div>
+                    <span class="kb-chip">@ITKnowledgeBase.Pages.Approvals.IndexModel.Headline(change)</span>
+                    @if (ITKnowledgeBase.Pages.Approvals.IndexModel.IsDraft(change))
+                    {
+                        <span class="kb-draft-badge" title="Approving keeps it a draft">Draft</span>
+                    }
+                    <h2 class="h5 mt-2 mb-1">
+                        @if (link is not null)
+                        {
+                            <a href="@link">@ApprovalService.SubjectOf(change)</a>
+                        }
+                        else
+                        {
+                            @ApprovalService.SubjectOf(change)
+                        }
+                    </h2>
+                    <p class="kb-sub mb-0">
+                        Submitted by <strong>@change.SubmittedBy</strong>
+                        on @change.SubmittedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                    </p>
+                </div>
+            </div>
+
+            @if (summaryLine is not null)
+            {
+                <p class="kb-sub mt-3 mb-0">@summaryLine</p>
+            }
+
+            @if (change.Action == "Delete")
+            {
+                <p class="alert alert-warning mt-3 mb-0">
+                    This removes the @ApprovalService.KindName(change.ChangeType) permanently. Approving cannot be undone.
+                </p>
+            }
+            else if (summaryLine is null && !diffs.Any())
+            {
+                <p class="kb-sub mt-3 mb-0">No field differs from what is already live.</p>
+            }
+            else if (summaryLine is null)
+            {
+                <div class="table-responsive mt-3">
+                    <table class="kb-history kb-diff">
+                        <thead><tr><th>Field</th><th>Now</th><th>Proposed</th></tr></thead>
+                        <tbody>
+                            @foreach (var d in diffs)
+                            {
+                                <tr>
+                                    <td class="kb-diff-field">@d.Field</td>
+                                    <td>@DiffValue(d.Before, d.Kind, "kb-diff-before")</td>
+                                    <td>@DiffValue(d.After, d.Kind, "kb-diff-after")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @if (Model.IsOwnChange(change))
+            {
+                <p class="kb-sub mt-3 mb-0">Waiting for an admin — you submitted this change, so you can't approve or reject it yourself.</p>
+            }
+            else
+            {
+                <div class="kb-approval-actions">
+                    <form method="post" asp-page-handler="Approve" class="d-inline">
+                        <input type="hidden" name="id" value="@change.Id" />
+                        <button type="submit" class="btn btn-kb">✓ Approve</button>
+                    </form>
+                    @if (Model.CanEditBeforeApproval(change))
+                    {
+                        <a class="btn btn-outline-secondary" asp-page="Edit" asp-route-id="@change.Id">✎ Edit then approve</a>
+                    }
+                    <form method="post" asp-page-handler="Reject" class="kb-reject-form">
+                        <input type="hidden" name="id" value="@change.Id" />
+                        <input type="text" name="reason" class="form-control" required maxlength="500"
+                               placeholder="Reason for rejecting (required)" aria-label="Reason for rejecting" />
+                        <button type="submit" class="btn btn-outline-danger">✕ Reject</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+}
+
+@if (Model.Decided.Any())
+{
+    <h2 class="h5 mt-4 mb-2">Recent decisions</h2>
+    <div class="kb-detail-card">
+        <div class="table-responsive">
+            <table class="kb-history">
+                <thead><tr><th>Decided</th><th>Change</th><th>Item</th><th>Author</th><th>Decision</th><th>Reason</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.Decided)
+                    {
+                        <tr>
+                            <td style="white-space:nowrap">@((d.ReviewedAt ?? d.SubmittedAt).ToLocalTime().ToString("dd MMM yyyy HH:mm"))</td>
+                            <td>@ITKnowledgeBase.Pages.Approvals.IndexModel.Headline(d)</td>
+                            <td>@ApprovalService.SubjectOf(d)</td>
+                            <td>@d.SubmittedBy</td>
+                            <td>
+                                <span class="kb-chip @(d.Status == PendingStatus.Approved ? "kb-ok" : d.Status == PendingStatus.Rejected ? "kb-no" : "")">@(d.Status == PendingStatus.Approved && d.EditedBeforeApproval ? "Approved with edits" : d.Status)</span>
+                                @if (!string.IsNullOrEmpty(d.ReviewedBy))
+                                {
+                                    <span class="kb-sub"> by @d.ReviewedBy</span>
+                                }
+                            </td>
+                            <td>@d.Reason</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@functions {
+    // A value as the reader will see it: rich text rendered (sanitised again here, since the queue
+    // shows what an author typed before anyone approved it), a picture as a picture, the rest as text.
+    private IHtmlContent DiffValue(string value, DiffKind kind, string cls)
+    {
+        if (string.IsNullOrEmpty(value)) return new HtmlString($"<div class=\"{cls}\">—</div>");
+        if (kind == DiffKind.Html)
+            return new HtmlString($"<div class=\"{cls} kb-diff-html kb-content\">{Sanitizer.Sanitize(value)}</div>");
+        if (kind == DiffKind.Image && value.StartsWith('/'))
+            return new HtmlString($"<div class=\"{cls}\"><img class=\"kb-diff-img\" src=\"{System.Net.WebUtility.HtmlEncode(value)}\" alt=\"\" /></div>");
+        return new HtmlString($"<div class=\"{cls}\">{System.Net.WebUtility.HtmlEncode(value)}</div>");
+    }
+}

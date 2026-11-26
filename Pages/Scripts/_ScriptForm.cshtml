@@ -1,0 +1,105 @@
+@model ITKnowledgeBase.Models.Script
+@{
+    var langs = new[] { "powershell", "bash", "cmd", "python", "sql", "javascript", "yaml", "ini", "xml", "plaintext" };
+    var solutions = ViewData["Solutions"] as IEnumerable<ITKnowledgeBase.Models.Solution> ?? Enumerable.Empty<ITKnowledgeBase.Models.Solution>();
+    var projects = ViewData["Projects"] as IEnumerable<ITKnowledgeBase.Models.Project> ?? Enumerable.Empty<ITKnowledgeBase.Models.Project>();
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<partial name="_RequiredLegend" />
+<input type="hidden" asp-for="ThumbnailUrl" />
+
+<div class="row">
+    <div class="col-md-8 mb-3">
+        <label asp-for="Title" class="form-label fw-semibold"></label>
+        <input asp-for="Title" class="form-control" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="Language" class="form-label fw-semibold"></label>
+        <select asp-for="Language" class="form-select">
+            @foreach (var l in langs)
+            {
+                <option value="@l" selected="@(l == Model.Language)">@l</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label fw-semibold"></label>
+    <textarea asp-for="Description" class="form-control" rows="2" placeholder="What does this script do? Any prerequisites or warnings."></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Code" class="form-label fw-semibold"></label>
+    <textarea asp-for="Code" class="form-control" rows="14" spellcheck="false"
+              style="font-family: Consolas, 'Courier New', monospace; font-size:.9rem;"></textarea>
+    <span asp-validation-for="Code" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Tags" class="form-label fw-semibold"></label>
+    <input asp-for="Tags" class="form-control" placeholder="comma, separated, tags" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label fw-semibold">Thumbnail image</label>
+    @if (!string.IsNullOrEmpty(Model.ThumbnailUrl))
+    {
+        <div class="mb-2"><img src="@Model.ThumbnailUrl" alt="current thumbnail" style="height:90px;border-radius:8px;" /></div>
+    }
+    @if (ViewData["ApprovalEdit"] is true)
+    {
+        <div class="form-text">Kept as submitted; the thumbnail can't be changed while approving.</div>
+    }
+    else
+    {
+        <input type="file" name="Thumbnail" accept="image/*" class="form-control" />
+        <div class="form-text">Optional. Shown on the script card (otherwise a code tile is used).</div>
+    }
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <label asp-for="SolutionId" class="form-label fw-semibold">Related solution (optional)</label>
+        <select asp-for="SolutionId" class="form-select">
+            <option value="">— none —</option>
+            @foreach (var s in solutions)
+            {
+                <option value="@s.Id" selected="@(Model.SolutionId == s.Id)">@s.Category — @s.Title</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-6 mb-4">
+        <label asp-for="ProjectId" class="form-label fw-semibold">Related project (optional)</label>
+        <select asp-for="ProjectId" class="form-select">
+            <option value="">— none —</option>
+            @foreach (var p in projects)
+            {
+                <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Name</option>
+            }
+        </select>
+    </div>
+</div>
+
+@if (Model.Language == "powershell" || Model.Language == "cmd")
+{
+    <div class="mb-3 form-check">
+        <input asp-for="RunAsAdmin" class="form-check-input" />
+        <label class="form-check-label" asp-for="RunAsAdmin">Runs as administrator</label>
+        <div class="form-text">The "Run" launcher will prompt for UAC elevation before running this script.</div>
+    </div>
+}
+
+@if (ViewData["ApprovalEdit"] is not true)
+{
+<div class="mb-3 kb-publish-toggle">
+    <div class="form-check">
+        <input asp-for="IsPublished" class="form-check-input" />
+        <label class="form-check-label" asp-for="IsPublished">Published</label>
+    </div>
+    <div class="form-text">Uncheck to save as a <strong>draft</strong> — only editors see drafts until you publish.</div>
+</div>
+}

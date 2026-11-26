@@ -1,0 +1,9 @@
+@model ITKnowledgeBase.Models.OwnerFilter
+@* The "All owners" dropdown on a list toolbar (Projects, Tasks and Reports). Submits its form on change. *@
+<select name="owner" class="form-select" style="max-width:200px" onchange="this.form.submit()" aria-label="Owner">
+    <option value="">All owners</option>
+    @foreach (var o in Model.Options)
+    {
+        <option value="@o.Value" selected="@string.Equals(o.Value, Model.Selected, StringComparison.OrdinalIgnoreCase)">@o.Label</option>
+    }
+</select>

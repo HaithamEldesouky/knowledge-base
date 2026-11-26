@@ -1,0 +1,73 @@
+@page
+@model ITKnowledgeBase.Pages.Audit.IndexModel
+@using ITKnowledgeBase.Pages.Audit
+@{
+    ViewData["Title"] = "Audit";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Audit</h1>
+        <p class="kb-sub">
+            Items not edited or marked as reviewed in the last @Model.PeriodMonths month(s). Read each one, then
+            edit it or mark it as reviewed. Admins set the period on Account &amp; settings → Permissions.
+        </p>
+    </div>
+</div>
+
+<form method="get" class="kb-toolbar">
+    <select name="type" class="form-select" onchange="this.form.submit()" aria-label="Filter by type">
+        <option value="">All types</option>
+        @foreach (var t in ITKnowledgeBase.Services.ContentTypes.All)
+        { <option value="@t" selected="@(t == Model.Type)">@IndexModel.Label(t)</option> }
+    </select>
+    <select name="owner" class="form-select" onchange="this.form.submit()" aria-label="Filter by owner">
+        <option value="">All owners</option>
+        @foreach (var o in Model.Owners)
+        { <option value="@o.Username" selected="@(string.Equals(o.Username, Model.Owner, StringComparison.OrdinalIgnoreCase))">@o.Name</option> }
+    </select>
+    <select name="sort" class="form-select" onchange="this.form.submit()" aria-label="Sort by">
+        @foreach (var s in IndexModel.Sorts)
+        { <option value="@s.Key" selected="@(s.Key == Model.Sort)">Sort: @s.Label</option> }
+    </select>
+    @if (Model.IsFiltered)
+    { <a class="btn btn-link" asp-page="Index">Clear</a> }
+</form>
+
+<div class="kb-detail-card">
+    @if (!Model.Items.Any())
+    {
+        <p class="text-muted mb-0">Nothing is stale@(Model.IsFiltered ? " for these filters" : ""). Every item was edited or reviewed recently.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="kb-history kb-history-stack">
+                <thead><tr><th>Type</th><th>Item</th><th>Last edited</th><th>Last editor</th><th>Last reviewed</th><th>Owner</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr>
+                            <td>@IndexModel.Label(i.Type)</td>
+                            <td><a href="@ITKnowledgeBase.Services.ContentTypes.DetailsUrl(i.Type, i.Id)">@i.Title</a></td>
+                            <td style="white-space:nowrap"><span class="kb-cell-label">Last edited: </span>@i.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                            <td><span class="kb-cell-label">Last editor: </span>@(i.UpdatedBy ?? "—")</td>
+                            <td style="white-space:nowrap"><span class="kb-cell-label">Last reviewed: </span>@(i.LastReviewedAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "Never")</td>
+                            <td><span class="kb-cell-label">Owner: </span>@i.Owner</td>
+                            <td>
+                                <form method="post" asp-page-handler="Review" class="m-0">
+                                    <input type="hidden" name="itemType" value="@i.Type" />
+                                    <input type="hidden" name="id" value="@i.Id" />
+                                    <input type="hidden" name="type" value="@Model.Type" />
+                                    <input type="hidden" name="owner" value="@Model.Owner" />
+                                    <input type="hidden" name="sort" value="@Model.Sort" />
+                                    <button class="btn btn-sm btn-outline-primary" type="submit" style="white-space:nowrap">✓ Mark as reviewed</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

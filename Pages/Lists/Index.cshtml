@@ -1,0 +1,64 @@
+@page
+@model ITKnowledgeBase.Pages.Lists.IndexModel
+@{
+    ViewData["Title"] = "My Lists";
+    string BadgeClass(string t) => t switch { "Solution" => "solution", "Script" => "script", "TaskReport" => "report", _ => "" };
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>My Lists</h1>
+        <p class="kb-sub">Your own named collections of items — private to you. Add items from any page with <strong>✚ Save to list</strong>.</p>
+    </div>
+</div>
+
+<form method="post" asp-page-handler="Create" class="kb-toolbar">
+    <input type="text" name="NewListName" class="form-control" style="max-width:320px" placeholder="New list name (e.g. New-hire setup)" maxlength="100" required />
+    <button type="submit" class="btn btn-kb">+ Create list</button>
+</form>
+
+@if (!Model.Lists.Any())
+{
+    <div class="kb-empty">You don't have any lists yet. Create one above, or use <strong>✚ Save to list</strong> on any item.</div>
+}
+else
+{
+    <div class="row">
+        @foreach (var l in Model.Lists)
+        {
+            <div class="col-lg-6 mb-3">
+                <div class="kb-detail-card">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h2 class="h5 mb-0">@l.Name <span class="text-muted" style="font-weight:400;">· @l.Items.Count</span></h2>
+                        <form method="post" asp-page-handler="DeleteList" asp-route-id="@l.Id"
+                              onsubmit="return confirm('Delete the list &quot;@l.Name&quot;? The items themselves are not deleted.');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete list</button>
+                        </form>
+                    </div>
+                    @if (!l.Items.Any())
+                    {
+                        <p class="text-muted mb-0">Empty — add items with ✚ Save to list.</p>
+                    }
+                    else
+                    {
+                        <div class="kb-mini-list">
+                            @foreach (var it in l.Items)
+                            {
+                                <div class="kb-list-row">
+                                    <a class="kb-mini flex-grow-1" href="@it.Url">
+                                        <span class="kb-type-badge @BadgeClass(it.Type)">@it.Type</span>
+                                        <span class="kb-mini-title">@it.Title</span>
+                                    </a>
+                                    <form method="post" asp-page-handler="RemoveItem" asp-route-id="@l.Id"
+                                          asp-route-type="@it.Type" asp-route-itemId="@it.Id" class="kb-list-remove-form">
+                                        <button type="submit" class="kb-link-remove" title="Remove from list">&times;</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

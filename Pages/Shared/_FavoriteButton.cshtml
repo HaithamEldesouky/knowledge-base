@@ -1,0 +1,7 @@
+@model ITKnowledgeBase.Models.FavoriteButton
+<button type="button" class="kb-fav @(Model.IsFavorite ? "on" : "")"
+        data-type="@Model.ItemType" data-id="@Model.ItemId" aria-pressed="@(Model.IsFavorite ? "true" : "false")"
+        title="@(Model.IsFavorite ? "Remove from favorites" : "Add to favorites")">
+    <span class="kb-fav-star">@(Model.IsFavorite ? "★" : "☆")</span>
+    <span class="kb-fav-label">@(Model.IsFavorite ? "Favorited" : "Favorite")</span>
+</button>

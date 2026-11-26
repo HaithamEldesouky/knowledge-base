@@ -1,0 +1,84 @@
+@page "{id:int}"
+@model ITKnowledgeBase.Pages.Scripts.DetailsModel
+@{
+    ViewData["Title"] = Model.Script.Title;
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Index" class="text-decoration-none">&larr; Scripts</a></p>
+        <div class="kb-row-head">
+            <span class="kb-tag accent">@Model.Script.Language</span>
+            <h1 class="mb-0">@Model.Script.Title</h1>
+            @if (!Model.Script.IsPublished) { <span class="kb-draft-badge">Draft</span> }
+            @if (Model.HasPendingChange) { <span class="kb-pending-badge" title="A change to this item is waiting for an admin to approve it">Pending approval</span> }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Script.Description))
+        {
+            <p class="kb-sub mt-2">@Model.Script.Description</p>
+        }
+        <partial name="_TagChips" model='new ITKnowledgeBase.Models.TagChips(Model.Script.Tags, "/Scripts/Index")' />
+    </div>
+    <div class="kb-actions">
+        <partial name="_FavoriteButton" model='new ITKnowledgeBase.Models.FavoriteButton("Script", Model.Script.Id, Model.IsFavorite)' />
+        <partial name="_AddToList" model='new ITKnowledgeBase.Models.AddToListPanel("Script", Model.Script.Id)' />
+        @if (Model.Script.Language == "powershell" || Model.Script.Language == "cmd")
+        {
+            @if (Model.Script.RunAsAdmin)
+            {
+                <span class="kb-tag" title="This script's launcher relaunches itself elevated and will prompt for UAC">🛡 Runs as administrator</span>
+            }
+            <a class="btn btn-kb" href="/scripts/@Model.Script.Id/run" title="Downloads a launcher — double-click it to run this script in PowerShell">▶ Run</a>
+        }
+        else
+        {
+            <a class="btn btn-outline-secondary" href="/scripts/@Model.Script.Id/download">Download</a>
+        }
+        <a class="btn btn-outline-secondary" asp-page="/History/Index" asp-route-type="Script" asp-route-id="@Model.Script.Id">History</a>
+        <a class="btn btn-outline-secondary" href="/export/Script/@Model.Script.Id" title="Download as a Word file plus its media (a zip)">Export</a>
+        @if (Model.CanEdit)
+        {
+            <a class="btn btn-outline-secondary" asp-page="Edit" asp-route-id="@Model.Script.Id">Edit</a>
+        }
+    </div>
+</div>
+
+<partial name="_VersionSwitcher" model='new ITKnowledgeBase.Models.VersionSwitcher("Script", Model.Script.Id, Model.Versions, Model.ShownVersion, CurrentUser.CanWrite)' />
+
+<div class="kb-code-wrap mb-3">
+    <button type="button" class="kb-copy-btn" data-target="#scriptCode">Copy</button>
+    <pre><code id="scriptCode" class="language-@Model.Script.Language">@Model.Script.Code</code></pre>
+</div>
+
+@if (Model.Script.Solution is not null || Model.Script.Project is not null)
+{
+    <p class="text-muted">
+        @if (Model.Script.Solution is not null)
+        {
+            <text>Related solution: <a asp-page="/Solutions/Details" asp-route-id="@Model.Script.Solution.Id">@Model.Script.Solution.Title</a></text>
+        }
+        @if (Model.Script.Solution is not null && Model.Script.Project is not null)
+        {
+            <text> &middot; </text>
+        }
+        @if (Model.Script.Project is not null)
+        {
+            <text>Project: <a asp-page="/Projects/Details" asp-route-id="@Model.Script.Project.Id">@Model.Script.Project.Name</a></text>
+        }
+    </p>
+}
+
+@if (Model.Script.Language == "powershell" || Model.Script.Language == "cmd")
+{
+    <p class="text-muted" style="font-size:.82rem;">💡 <strong>Run</strong> downloads a small <code>.bat</code> launcher — double-click it to open PowerShell and run this script. (Browsers can't launch PowerShell directly.)</p>
+}
+
+<partial name="_Attachments" model='new ITKnowledgeBase.Models.AttachmentPanel("Script", Model.Script.Id, Model.Attachments, Model.CanEdit)' />
+
+<partial name="_RelatedItems" model='new ITKnowledgeBase.Models.RelatedPanel("Script", Model.Script.Id, Model.CanEdit)' />
+
+<partial name="_Comments" model='new ITKnowledgeBase.Models.CommentPanel("Script", Model.Script.Id, Model.Comments, CurrentUser.Name, CurrentUser.IsAdmin)' />
+
+<p class="text-muted mt-4" style="font-size:.82rem;">
+    @Model.Script.ViewCount view(s)
+</p>

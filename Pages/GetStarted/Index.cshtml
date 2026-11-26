@@ -1,0 +1,126 @@
+@page
+@model ITKnowledgeBase.Pages.GetStarted.IndexModel
+@{
+    ViewData["Title"] = "Newcomer";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Newcomer roadmap</h1>
+        <p class="kb-sub">
+            @if (Model.Target is null)
+            {
+                <text>Pick a newcomer to follow their progress through the roadmap.</text>
+            }
+            else if (Model.IsSelf)
+            {
+                <text>What to learn as you join the team — tick each step as you go.</text>
+            }
+            else
+            {
+                <text>You are following <strong>@Model.TargetName</strong>. Ticking a step here records it against their progress, not yours.</text>
+            }
+        </p>
+    </div>
+    @if (Model.CanManage)
+    {
+        <a class="btn btn-outline-secondary btn-sm" asp-page="Manage" asp-route-newcomer="@Model.Newcomer">
+            @(Model.Target is null || Model.IsSelf ? "⚙ Manage steps" : $"⚙ Tailor {Model.TargetName}’s steps")
+        </a>
+    }
+</div>
+
+@if (Model.Choices.Count > 0)
+{
+    @* Side by side rather than a dropdown: a mentor follows a handful of newcomers, so one click picks. *@
+    <div class="kb-detail-card kb-newcomer-pick">
+        <span class="kb-pick-label">Newcomer</span>
+        <div class="kb-pick-buttons" role="group" aria-label="Newcomers you follow">
+            @foreach (var c in Model.Choices)
+            {
+                var username = c.Assignment.NewcomerUsername;
+                var picked = string.Equals(username, Model.Target, StringComparison.OrdinalIgnoreCase);
+                <a class="btn btn-sm @(picked ? "btn-kb" : "btn-outline-secondary")"
+                   asp-page="Index" asp-route-newcomer="@username" aria-current="@(picked ? "true" : null)">
+                    @c.NewcomerName <span class="kb-pick-count">@c.Done/@c.Total</span>
+                </a>
+            }
+        </div>
+        <a class="btn btn-outline-secondary btn-sm ms-auto" asp-page="Mentees">All newcomers</a>
+    </div>
+}
+
+@if (Model.Target is null)
+{
+    <div class="kb-empty">
+        @if (Model.Choices.Count == 0)
+        {
+            <text>No newcomers are assigned to you yet. An admin pairs newcomers with mentors on Account &amp; settings.</text>
+        }
+        else
+        {
+            <text>Pick a newcomer above to see and tick their steps.</text>
+        }
+    </div>
+}
+else if (Model.Total == 0)
+{
+    <div class="kb-empty">
+        No roadmap steps yet.
+        @if (Model.CanManage) { <text>Add some on <a asp-page="Manage">Manage steps</a>.</text> }
+    </div>
+}
+else
+{
+    <div class="kb-detail-card kb-road-progress">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong>
+                @if (Model.AllDone)
+                {
+                    <text>@(Model.IsSelf ? "All done — welcome aboard! 🎉" : $"{Model.TargetName} has completed every step 🎉")</text>
+                }
+                else
+                {
+                    <text>@(Model.IsSelf ? "Your progress" : $"{Model.TargetName}’s progress")</text>
+                }
+            </strong>
+            <span class="text-muted">@Model.CompletedCount of @Model.Total complete · @Model.Percent%@if (Model.OverdueCount > 0) { <text> · </text><span class="kb-overdue">@Model.OverdueCount overdue</span> }</span>
+        </div>
+        <div class="progress" role="progressbar" aria-valuenow="@Model.Percent" aria-valuemin="0" aria-valuemax="100" style="height:14px;">
+            <div class="progress-bar @(Model.AllDone ? "bg-success" : "")" style="width:@(Model.Percent)%"></div>
+        </div>
+    </div>
+
+    @foreach (var stage in Model.Stages)
+    {
+        <div class="kb-section-title">@stage.Key</div>
+        <div class="kb-road-list">
+            @foreach (var item in stage)
+            {
+                var done = Model.Done.Contains(item.Id);
+                <form method="post" asp-page-handler="Toggle" class="kb-road-item @(done ? "done" : "")">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <input type="hidden" name="newcomer" value="@Model.Newcomer" />
+                    <input type="checkbox" class="kb-road-check" onchange="this.form.submit()" @(done ? "checked" : "") aria-label="Mark '@item.Title' complete" />
+                    <div class="kb-road-body">
+                        <div class="kb-road-title">
+                            <a asp-page="Step" asp-route-id="@item.Id" asp-route-newcomer="@Model.Newcomer" onclick="event.stopPropagation()">@item.Title</a>
+                            @if (!item.IsTemplate && Model.CanManage)
+                            {
+                                <span class="kb-tailored-badge" title="On this newcomer’s roadmap only">tailored</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                        {
+                            <div class="kb-road-desc">@item.Description</div>
+                        }
+                        @if (RoadmapDeadline.Describe(item, Model.PairedAt, done, Model.Now) is { } due)
+                        {
+                            <div class="kb-road-due @(RoadmapDeadline.IsOverdue(RoadmapDeadline.DueOn(item, Model.PairedAt), done, Model.Now) ? "kb-overdue" : "")">@due</div>
+                        }
+                    </div>
+                </form>
+            }
+        </div>
+    }
+}

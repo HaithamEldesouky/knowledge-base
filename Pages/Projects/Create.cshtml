@@ -1,0 +1,35 @@
+@page
+@model ITKnowledgeBase.Pages.Projects.CreateModel
+@{
+    ViewData["Title"] = "New project";
+    ViewData["Users"] = Model.Users;
+    ViewData["CanManage"] = Model.CanManage;
+    ViewData["SelectedEditors"] = Model.SelectedEditors;
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Index" class="text-decoration-none">&larr; Projects</a></p>
+        <h1>New project</h1>
+    </div>
+</div>
+
+<partial name="_ImportBox" model="Model.ImportNotes" />
+
+<div class="kb-detail-card">
+    @* asp-page: after an import this page sits at ?handler=Import, and a form without an action would post back to the import. *@
+    <form method="post" asp-page="Create" enctype="multipart/form-data">
+        @await Html.PartialAsync("_ProjectForm", Model.Project, new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { TemplateInfo = { HtmlFieldPrefix = "Project" } })
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-kb">Create project</button>
+            <a class="btn btn-outline-secondary" asp-page="Index">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/lib/quill/quill.js"></script>
+    <script src="~/lib/quill-table-better/quill-table-better.js"></script>
+    <script src="~/js/kb-editor.js"></script>
+    <script src="~/js/featured-video.js"></script>
+}

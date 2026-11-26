@@ -1,0 +1,67 @@
+@page
+@model ITKnowledgeBase.Pages.BrowseModel
+@{
+    ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Category) ? "Browse by topic" : $"Topic: {Model.Category}";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Browse by topic</h1>
+        <p class="kb-sub">Every category across Solutions, Tasks and Reports in one place.</p>
+    </div>
+</div>
+
+<div class="kb-topics mb-4">
+    @foreach (var c in Model.Categories)
+    {
+        <a class="kb-topic-chip @(c.Name == Model.Category ? "active" : "")" asp-page="Browse" asp-route-category="@c.Name">
+            @c.Name <span class="kb-topic-count">@c.Count</span>
+        </a>
+    }
+    @if (!Model.Categories.Any())
+    {
+        <span class="text-muted">No categories yet.</span>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Category))
+{
+    <div class="kb-section-title">@Model.Total item(s) in &ldquo;@Model.Category&rdquo;</div>
+
+    @if (Model.Solutions.Any())
+    {
+        <div class="kb-section-title">Solutions</div>
+        <div class="kb-mini-list">
+            @foreach (var s in Model.Solutions)
+            {
+                <a class="kb-mini" asp-page="/Solutions/Details" asp-route-id="@s.Id">
+                    <span class="kb-type-badge solution">@s.Category</span>
+                    <span class="kb-mini-title">@s.Title</span>
+                    <span class="kb-mini-meta">@s.Summary</span>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.TaskReports.Any())
+    {
+        <div class="kb-section-title">Tasks and Reports</div>
+        <div class="kb-mini-list">
+            @foreach (var r in Model.TaskReports)
+            {
+                <a class="kb-mini" asp-page="/TaskReports/Details" asp-route-id="@r.Id">
+                    <span class="kb-type-badge report">@r.Category</span>
+                    <span class="kb-mini-title">@r.Title</span>
+                    <span class="kb-mini-meta">@r.Summary</span>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.Total == 0)
+    {
+        <div class="kb-empty">Nothing in this topic yet.</div>
+    }
+}
+else
+{
+    <p class="text-muted">Pick a topic above to see everything in it.</p>
+}

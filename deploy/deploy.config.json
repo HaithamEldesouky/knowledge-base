@@ -1,0 +1,34 @@
+{
+  "_comment": "IT Knowledge Base deployment configuration. Extract the package zip into the folder the site is served from, then edit this file (it sits in deploy\\ inside that folder) before running install.ps1, or run install.ps1 -Interactive to be prompted for each value. install.ps1 writes the resolved values back to this file so update.ps1 can reuse them.",
+
+  "SiteName": "KnowledgeBase",
+  "AppPoolName": "KnowledgeBase",
+
+  "_environmentComment": "ASPNETCORE_ENVIRONMENT. 'Production' loads appsettings.Production.json. Put site-specific overrides there, never in appsettings.json (which the update overwrites).",
+  "Environment": "Production",
+
+  "HostName": "kb.example.com",
+
+  "Http": {
+    "Enabled": true,
+    "Port": 80
+  },
+
+  "Https": {
+    "Enabled": true,
+    "Port": 443,
+    "_certComment": "A self-signed certificate is created for CertSubject if no LocalMachine\\My cert with that subject already exists. For a real cert, import it first and set CertSubject to its subject CN.",
+    "CertSubject": "kb.example.com",
+    "CertFriendlyName": "KnowledgeBase"
+  },
+
+  "_updatePathComment": "Folder update.ps1 scans for new package .zip files. Empty => <site root>\\dist. Overridden by App_Data\\update-path.txt if present (set from the app's Account & settings page, admin-only) or by -UpdatePath on the command line; this file is the fallback.",
+  "UpdatePath": "",
+
+  "_seedPasswordComment": "Optional. If set, install.ps1 writes it into the app's web.config as the ITKB_Auth__SeedPassword environment variable (temp password for seeded/reset accounts). Leave empty to use the app default.",
+  "SeedPassword": "",
+
+  "_managedByInstaller": "Values below are written by install.ps1. Do not hand-edit. PhysicalPath is not configurable: it is the folder the package was extracted into (the parent of this deploy\\ folder).",
+  "PhysicalPath": "",
+  "CertThumbprint": ""
+}

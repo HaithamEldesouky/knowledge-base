@@ -1,0 +1,11 @@
+@model ITKnowledgeBase.Models.ItemVersion
+@* The descriptive line for one version: which fields it changed from the version before it.
+   Only rendered for v2 and up — v1 has nothing before it to differ from. *@
+@if (Model.Changed.Count > 0)
+{
+    <span>Changed @string.Join(", ", Model.Changed)</span>
+}
+else
+{
+    <span class="text-muted">No field changes</span>
+}

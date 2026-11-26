@@ -1,0 +1,34 @@
+<Project>
+
+  <!--
+    Local development only: pin the build to win-x64.
+
+    Without a RID, `dotnet build` copies the native assets of every platform the NuGet
+    packages carry - ONNX Runtime and SQLitePCLRaw ship Linux, macOS and Windows
+    binaries - which lands ~266 MB of runtimes\ in the app's output and another ~266 MB
+    in the test project's, none of it runnable on a Windows dev machine.
+
+    Scoped to Debug on purpose, for two reasons, and both of them bite if the condition
+    is ever dropped:
+
+      - deploy\build-package.ps1 publishes with "-c Release", and passes the runtime and
+        the self-contained switch on the command line. The deployment package is
+        therefore untouched by this file (a command-line RID overrides the project file
+        regardless, so this is belt and braces).
+
+      - .github\workflows\ci.yml builds and tests on ubuntu-latest, with "-c Release".
+        An unconditional win-x64 here would fail that build outright.
+
+    The empty check is load-bearing: this file is imported before MSBuild defaults
+    Configuration to Debug, so a plain `dotnet build` sees ''. A Configuration passed
+    on the command line is a global property and IS visible here, which is what keeps
+    "-c Release" (CI and the package) out of this branch.
+
+    SelfContained is pinned false so a RID-ed Debug build stays framework-dependent.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == '' or '$(Configuration)' == 'Debug'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+</Project>

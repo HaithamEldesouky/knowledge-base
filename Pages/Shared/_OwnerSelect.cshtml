@@ -1,0 +1,25 @@
+@model ITKnowledgeBase.Models.OwnerPicker
+@{
+    var id = Model.InputName.Replace('.', '_');
+    // The placeholder stays selected unless the value is N/A or a user in the list, so a creator who has no account never defaults to N/A silently.
+    var matched = !string.IsNullOrWhiteSpace(Model.Value)
+        && (!ITKnowledgeBase.Services.OwnerRef.HasOwner(Model.Value) || Model.Users.Any(u => string.Equals(u.Username, Model.Value, StringComparison.OrdinalIgnoreCase)));
+}
+<label for="@id" class="form-label fw-semibold">@Model.Label <span class="kb-required" title="Required" aria-hidden="true">*</span></label>
+<select id="@id" name="@Model.InputName" class="form-select" required data-val="true" data-val-required="@(Model.Label) is required.">
+    <option value="" disabled selected="@(!matched)">— choose an owner —</option>
+    <option value="@ITKnowledgeBase.Services.OwnerRef.NA" selected="@(!string.IsNullOrWhiteSpace(Model.Value) && !ITKnowledgeBase.Services.OwnerRef.HasOwner(Model.Value))">N/A — no owner</option>
+    @foreach (var u in Model.Users)
+    {
+        <option value="@u.Username" selected="@string.Equals(Model.Value, u.Username, StringComparison.OrdinalIgnoreCase)">@u.DisplayName</option>
+    }
+</select>
+@* Where the client-side rule reports; the server-side error is rendered below by name. *@
+<span class="text-danger" data-valmsg-for="@Model.InputName" data-valmsg-replace="true"></span>
+@* Read the error by the full posted name: this partial renders under the form's field prefix, so Html.ValidationMessage
+   would look for "Project.Project.OwnerUsername" and show nothing. *@
+@if (ViewContext.ViewData.ModelState.TryGetValue(Model.InputName, out var entry) && entry.Errors.FirstOrDefault() is { } error)
+{
+    <span class="text-danger">@error.ErrorMessage</span>
+}
+@if (!string.IsNullOrEmpty(Model.Help)) { <div class="form-text">@Model.Help</div> }

@@ -1,0 +1,35 @@
+@page "{id:int}"
+@model ITKnowledgeBase.Pages.Requests.EditModel
+@{
+    ViewData["Title"] = "Edit " + Model.QueueItem.Title;
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Details" asp-route-id="@Model.QueueItem.Id" class="text-decoration-none">&larr; Back to queue item</a></p>
+        <h1>Edit queue item</h1>
+    </div>
+</div>
+
+<div class="kb-detail-card">
+    <form method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="QueueItem.Id" />
+        @await Html.PartialAsync("_RequestForm", Model.QueueItem, new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { TemplateInfo = { HtmlFieldPrefix = "QueueItem" } })
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-kb">Save changes</button>
+            <a class="btn btn-outline-secondary" asp-page="Details" asp-route-id="@Model.QueueItem.Id">Cancel</a>
+            @if (CurrentUser.CanDelete)
+            {
+                <button type="submit" class="btn btn-outline-danger ms-auto"
+                        asp-page-handler="Delete" asp-route-id="@Model.QueueItem.Id"
+                        onclick="return confirm('Delete this queue item? This cannot be undone.');">Delete</button>
+            }
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/lib/quill/quill.js"></script>
+    <script src="~/lib/quill-table-better/quill-table-better.js"></script>
+    <script src="~/js/kb-editor.js"></script>
+}

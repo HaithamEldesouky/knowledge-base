@@ -1,0 +1,45 @@
+@model ITKnowledgeBase.Pages.Contacts.IndexModel
+
+<div class="modal fade" id="contactModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Save">
+                <input type="hidden" asp-for="Input.Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="contactModalTitle">New system owner</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label asp-for="Input.ServiceName" class="form-label fw-semibold"></label>
+                        <input asp-for="Input.ServiceName" class="form-control" required placeholder="e.g. Learning Portal" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Url" class="form-label fw-semibold"></label>
+                        <input asp-for="Input.Url" class="form-control" placeholder="e.g. learning.example.com" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Owners" class="form-label fw-semibold"></label>
+                        <input asp-for="Input.Owners" class="form-control" required placeholder="e.g. Jane Doe, John Roe" />
+                        <div class="form-text">Separate multiple owners with commas.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Category" class="form-label fw-semibold"></label>
+                        <input asp-for="Input.Category" class="form-control" list="contactCategoryOptions" placeholder="e.g. Web app, Infrastructure, Vendor" />
+                        <datalist id="contactCategoryOptions">
+                            @foreach (var c in Model.Categories) { <option value="@c"></option> }
+                        </datalist>
+                    </div>
+                    <div class="mb-1">
+                        <label asp-for="Input.Notes" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Input.Notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-kb">Save contact</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

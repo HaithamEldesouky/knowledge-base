@@ -1,0 +1,69 @@
+@page
+@model ITKnowledgeBase.Pages.History.IndexModel
+@{
+    ViewData["Title"] = "History · " + Model.EntityTitle;
+    var detailsPage = $"/{Model.EntityType}s/Details";
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="@detailsPage" asp-route-id="@Model.EntityId" class="text-decoration-none">&larr; Back to @Model.EntityTitle</a></p>
+        <h1>Version history</h1>
+        <p class="kb-sub">@Model.EntityType: @Model.EntityTitle</p>
+    </div>
+</div>
+
+<div class="kb-detail-card">
+    @if (Model.Versions.Count == 1)
+    {
+        <p class="text-muted mb-0">No previous versions yet. A snapshot is saved automatically each time this item is edited.</p>
+    }
+    else
+    {
+        <table class="kb-history">
+            <thead>
+                <tr><th>Version</th><th>Last edited by</th><th>When</th><th>Changes</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model.Versions)
+                {
+                    <tr>
+                        <td>v@(v.Number)@if (v.IsCurrent) { <text> · current</text> }</td>
+                        <td>@(v.SavedBy ?? "unknown")</td>
+                        <td>@v.SavedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                        <td><partial name="_VersionChanges" model="v" /></td>
+                        <td class="text-end text-nowrap">
+                            @if (!v.IsCurrent)
+                            {
+                                @if (Model.CanView)
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-page="@detailsPage" asp-route-id="@Model.EntityId" asp-route-version="@v.RevisionId">View</a>
+                                }
+                                @if (Model.CanEdit)
+                                {
+                                    <form method="post" asp-page-handler="Restore" class="d-inline"
+                                          onsubmit="return confirm('Restore this version? The current version will be saved to history first.');">
+                                        <input type="hidden" name="type" value="@Model.EntityType" />
+                                        <input type="hidden" name="id" value="@Model.EntityId" />
+                                        <input type="hidden" name="revisionId" value="@v.RevisionId" />
+                                        <button class="btn btn-sm btn-outline-secondary" type="submit">Restore</button>
+                                    </form>
+                                }
+                                @if (Model.CanDeleteVersion)
+                                {
+                                    <form method="post" asp-page-handler="Delete" class="d-inline"
+                                          onsubmit="return confirm('Delete version @(v.Number)? This cannot be undone.');">
+                                        <input type="hidden" name="type" value="@Model.EntityType" />
+                                        <input type="hidden" name="id" value="@Model.EntityId" />
+                                        <input type="hidden" name="revisionId" value="@v.RevisionId" />
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                    </form>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

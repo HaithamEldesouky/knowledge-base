@@ -1,0 +1,102 @@
+@model ITKnowledgeBase.Models.RelatedPanel
+
+<div class="kb-related mt-4" id="kbRelated" data-type="@Model.Type" data-id="@Model.Id" data-can-edit="@(Model.CanEdit ? "1" : "0")">
+    <div class="kb-section-title">Related items</div>
+    <div class="kb-related-list" id="kbRelatedList"><span class="text-muted">Loading…</span></div>
+    @if (Model.CanEdit)
+    {
+        <div class="kb-related-add">
+            <input type="search" id="kbLinkSearch" class="form-control form-control-sm" placeholder="Link another item… (type to search)" autocomplete="off" />
+            <div class="kb-link-suggest" id="kbLinkSuggest" hidden></div>
+        </div>
+    }
+</div>
+
+<script>
+(function () {
+    var box = document.getElementById('kbRelated');
+    if (!box) return;
+    var type = box.dataset.type, id = box.dataset.id, canEdit = box.dataset.canEdit === '1';
+    var list = document.getElementById('kbRelatedList');
+
+    function typeLabel(t) { return t; }
+    function badgeClass(t) { return ({ Solution: 'solution', Script: 'script', TaskReport: 'report' })[t] || ''; }
+    function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+
+    function load() {
+        fetch('/api/links?type=' + encodeURIComponent(type) + '&id=' + id, { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(render)
+            .catch(function () { list.innerHTML = '<span class="text-muted">Could not load related items.</span>'; });
+    }
+
+    function render(items) {
+        if (!items || !items.length) {
+            list.innerHTML = '<span class="text-muted">No related items' + (canEdit ? ' yet — search below to link one.' : '.') + '</span>';
+            return;
+        }
+        list.innerHTML = '';
+        items.forEach(function (it) {
+            var a = document.createElement('a');
+            a.className = 'kb-mini'; a.href = it.url;
+            a.innerHTML = '<span class="kb-type-badge ' + badgeClass(it.type) + '">' + typeLabel(it.type) + '</span>' +
+                '<span class="kb-mini-title">' + escapeHtml(it.title) + '</span>';
+            if (canEdit) {
+                var rm = document.createElement('button');
+                rm.type = 'button'; rm.className = 'kb-link-remove'; rm.title = 'Remove link'; rm.innerHTML = '&times;';
+                rm.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); removeLink(it.linkId); });
+                a.appendChild(rm);
+            }
+            list.appendChild(a);
+        });
+    }
+
+    function addLink(toType, toId) {
+        var body = new URLSearchParams({ fromType: type, fromId: id, toType: toType, toId: toId });
+        fetch('/api/links', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
+            .then(function (r) { return r.json().catch(function () { return {}; }); })
+            .then(function (j) {
+                document.getElementById('kbLinkSearch').value = '';
+                var s = document.getElementById('kbLinkSuggest'); s.hidden = true; s.innerHTML = '';
+                if (j.pending) { kbToast(j.message); return; }
+                load();
+            });
+    }
+
+    function removeLink(linkId) {
+        fetch('/api/links/' + linkId + '/delete', { method: 'POST', credentials: 'same-origin' })
+            .then(function (r) { return r.json().catch(function () { return {}; }); })
+            .then(function (j) { if (j.pending) { kbToast(j.message); return; } load(); });
+    }
+
+    if (canEdit) {
+        var search = document.getElementById('kbLinkSearch');
+        var sug = document.getElementById('kbLinkSuggest');
+        var timer;
+        search.addEventListener('input', function () {
+            clearTimeout(timer);
+            var q = search.value.trim();
+            if (q.length < 1) { sug.hidden = true; sug.innerHTML = ''; return; }
+            timer = setTimeout(function () {
+                fetch('/api/link-search?q=' + encodeURIComponent(q) + '&excludeType=' + encodeURIComponent(type) + '&excludeId=' + id, { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : []; })
+                    .then(function (hits) {
+                        if (!hits || !hits.length) { sug.hidden = true; sug.innerHTML = ''; return; }
+                        sug.innerHTML = '';
+                        hits.forEach(function (h) {
+                            var el = document.createElement('button');
+                            el.type = 'button'; el.className = 'kb-link-suggest-item';
+                            el.innerHTML = '<span class="kb-type-badge ' + badgeClass(h.type) + '">' + typeLabel(h.type) + '</span> ' + escapeHtml(h.title);
+                            el.addEventListener('click', function () { addLink(h.type, h.id); });
+                            sug.appendChild(el);
+                        });
+                        sug.hidden = false;
+                    });
+            }, 200);
+        });
+        document.addEventListener('click', function (e) { if (!box.contains(e.target)) sug.hidden = true; });
+    }
+
+    load();
+})();
+</script>

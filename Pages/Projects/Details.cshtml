@@ -1,0 +1,106 @@
+@page "{id:int}"
+@model ITKnowledgeBase.Pages.Projects.DetailsModel
+@{
+    ViewData["Title"] = Model.Project.Name;
+    var hasUse = !string.IsNullOrWhiteSpace(Model.Project.HowToUseHtml);
+    var hasBuild = !string.IsNullOrWhiteSpace(Model.Project.BuildDocsHtml);
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Index" class="text-decoration-none">&larr; Projects</a></p>
+        <h1 class="d-inline">@Model.Project.Name</h1>
+        @if (!Model.Project.IsPublished) { <span class="kb-draft-badge">Draft</span> }
+        @if (Model.HasPendingChange) { <span class="kb-pending-badge" title="A change to this item is waiting for an admin to approve it">Pending approval</span> }
+        @if (!string.IsNullOrWhiteSpace(Model.Project.Summary))
+        {
+            <p class="kb-sub">@Model.Project.Summary</p>
+        }
+        <partial name="_TagChips" model='new ITKnowledgeBase.Models.TagChips(Model.Project.Tags, "/Projects/Index")' />
+    </div>
+    <div class="kb-actions">
+        <partial name="_FavoriteButton" model='new ITKnowledgeBase.Models.FavoriteButton("Project", Model.Project.Id, Model.IsFavorite)' />
+        <partial name="_AddToList" model='new ITKnowledgeBase.Models.AddToListPanel("Project", Model.Project.Id)' />
+        <a class="btn btn-outline-secondary" asp-page="/History/Index" asp-route-type="Project" asp-route-id="@Model.Project.Id">History</a>
+        <a class="btn btn-outline-secondary" href="/export/Project/@Model.Project.Id" title="Download as a Word file plus its media (a zip)">Export</a>
+        @if (Model.CanEdit)
+        {
+            <a class="btn btn-outline-secondary" asp-page="Edit" asp-route-id="@Model.Project.Id">Edit</a>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.OwnerName) || Model.EditorNames.Any())
+{
+    <div class="kb-owner mb-3">
+        <span class="kb-owner-icon">👤</span>
+        <span>
+            @if (!string.IsNullOrWhiteSpace(Model.OwnerName))
+            {
+                <text><span class="text-muted">Project owner:</span> <strong>@Model.OwnerName</strong></text>
+            }
+            @if (Model.EditorNames.Any())
+            {
+                <text> <span class="text-muted">· can be edited by</span> @string.Join(", ", Model.EditorNames)</text>
+            }
+        </span>
+    </div>
+}
+
+<partial name="_VersionSwitcher" model='new ITKnowledgeBase.Models.VersionSwitcher("Project", Model.Project.Id, Model.Versions, Model.ShownVersion, ITKnowledgeBase.Services.ProjectAccess.CanEdit(Model.Project, CurrentUser))' />
+
+<partial name="_FeaturedVideo" model="Model.Project" />
+
+<div class="kb-detail-card">
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-use" type="button">How to use</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-build" type="button">Build &amp; setup docs</button></li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active kb-content" id="tab-use">
+            @if (hasUse) { @Html.Raw(Model.Project.HowToUseHtml) } else { <p class="text-muted">No usage documentation yet.</p> }
+        </div>
+        <div class="tab-pane fade kb-content" id="tab-build">
+            @if (hasBuild) { @Html.Raw(Model.Project.BuildDocsHtml) } else { <p class="text-muted">No build documentation yet.</p> }
+        </div>
+    </div>
+</div>
+
+<partial name="_Attachments" model='new ITKnowledgeBase.Models.AttachmentPanel("Project", Model.Project.Id, Model.Attachments, Model.CanEdit)' />
+
+@if (Model.RelatedSolutions.Any())
+{
+    <h2 class="h5 mb-3 mt-4">Related solutions</h2>
+    <div class="kb-mini-list">
+        @foreach (var s in Model.RelatedSolutions)
+        {
+            <a class="kb-mini" asp-page="/Solutions/Details" asp-route-id="@s.Id">
+                <span class="kb-type-badge solution">@s.Category</span>
+                <span class="kb-mini-title">@s.Title</span>
+            </a>
+        }
+    </div>
+}
+
+@if (Model.RelatedScripts.Any())
+{
+    <h2 class="h5 mb-3 mt-4">Related scripts</h2>
+    <div class="kb-mini-list">
+        @foreach (var sc in Model.RelatedScripts)
+        {
+            <a class="kb-mini" asp-page="/Scripts/Details" asp-route-id="@sc.Id">
+                <span class="kb-type-badge script">@sc.Language</span>
+                <span class="kb-mini-title">@sc.Title</span>
+            </a>
+        }
+    </div>
+}
+
+<partial name="_RelatedItems" model='new ITKnowledgeBase.Models.RelatedPanel("Project", Model.Project.Id, Model.CanEdit)' />
+
+<partial name="_Comments" model='new ITKnowledgeBase.Models.CommentPanel("Project", Model.Project.Id, Model.Comments, CurrentUser.Name, CurrentUser.IsAdmin)' />
+
+@* Authorship lives in the version line above — this is just the counter. *@
+<p class="text-muted mt-4" style="font-size:.82rem;">
+    @Model.Project.ViewCount view(s)
+</p>

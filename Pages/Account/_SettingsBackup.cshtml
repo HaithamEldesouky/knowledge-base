@@ -1,0 +1,12 @@
+@model ITKnowledgeBase.Pages.Account.SettingsModel
+
+<div class="kb-detail-card">
+    <h2 class="h5 mb-2">Backup &amp; restore</h2>
+    <p class="text-muted">Download a zip of the database and all uploaded files, or restore from one.</p>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+        <a href="/api/backup" class="btn btn-outline-secondary">⬇ Download backup</a>
+        <button type="button" id="restoreBtn" class="btn btn-outline-secondary">⬆ Restore from backup…</button>
+        <input type="file" id="restoreFile" accept=".zip" class="d-none" />
+    </div>
+    <div class="form-text">Restoring overwrites the current database and uploaded files with the contents of the backup.</div>
+</div>

@@ -1,0 +1,48 @@
+@model ITKnowledgeBase.Pages.Account.SettingsModel
+
+<div class="kb-detail-card">
+    <h2 class="h5 mb-3">Email notifications &amp; SMTP</h2>
+    <form method="post" asp-page-handler="SaveSettings">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" asp-for="SettingsInput.NotificationsEnabled" id="notifOn" />
+            <label class="form-check-label" for="notifOn">Enable email notifications</label>
+        </div>
+        <div class="row">
+            <div class="col-sm-6 form-check ms-1 mb-2">
+                <input class="form-check-input" type="checkbox" asp-for="SettingsInput.NotifyOnCreate" id="notifCreate" />
+                <label class="form-check-label" for="notifCreate">On new content</label>
+            </div>
+            <div class="col-sm-6 form-check mb-2">
+                <input class="form-check-input" type="checkbox" asp-for="SettingsInput.NotifyOnEdit" id="notifEdit" />
+                <label class="form-check-label" for="notifEdit">On edits</label>
+            </div>
+        </div>
+        <div class="mb-2">
+            <label class="form-label fw-semibold">Recipients (comma-separated)</label>
+            <input asp-for="SettingsInput.Recipients" class="form-control" />
+            <span asp-validation-for="SettingsInput.Recipients" class="text-danger"></span>
+        </div>
+        <div class="mb-2">
+            <label class="form-label fw-semibold">From address</label>
+            <input asp-for="SettingsInput.FromAddress" class="form-control" />
+            <span asp-validation-for="SettingsInput.FromAddress" class="text-danger"></span>
+        </div>
+        <div class="row">
+            <div class="col-sm-8 mb-3">
+                <label class="form-label fw-semibold">SMTP host</label>
+                <input asp-for="SettingsInput.SmtpHostInternal" class="form-control" />
+            </div>
+            <div class="col-sm-4 mb-3">
+                <label class="form-label fw-semibold">Port</label>
+                <input asp-for="SettingsInput.SmtpPort" type="number" class="form-control" />
+                <span asp-validation-for="SettingsInput.SmtpPort" class="text-danger"></span>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-kb">Save settings</button>
+    </form>
+    <hr />
+    <form method="post" asp-page-handler="TestEmail" class="row g-2 align-items-center">
+        <div class="col-sm-7"><input name="TestEmailTo" class="form-control" placeholder="Send test to… (blank = recipients)" /></div>
+        <div class="col-sm-5 d-grid"><button type="submit" class="btn btn-outline-secondary">Send test email</button></div>
+    </form>
+</div>

@@ -1,0 +1,39 @@
+@page
+@model ITKnowledgeBase.Pages.AccessDeniedModel
+@{
+    ViewData["Title"] = "Access denied";
+}
+<div class="kb-empty" style="margin-top:2rem;">
+    <h1 class="h4 mb-2">Access denied</h1>
+    @if (Model.CanRead)
+    {
+        @if (Model.CanWrite)
+        {
+            @* An editor or admin was refused for another reason, not for editing (#341). *@
+            <p class="mb-0">You don't have access to that page.</p>
+        }
+        else
+        {
+            <p class="mb-0">You have view access, but editing is restricted to IT staff. Ask an administrator to add you to an editor group.</p>
+        }
+        <a class="btn btn-kb mt-3" asp-page="@Model.Home">@Model.HomeLabel</a>
+    }
+    else
+    {
+        @if (Model.HasNoHome)
+        {
+            <p class="mb-0">@ITKnowledgeBase.Services.HomePage.NoHomeMessage</p>
+        }
+        else
+        {
+            <p class="mb-0">You do not have access to the knowledge base. Contact an administrator to request access.</p>
+        }
+        @if (Model.ShowNewcomerLink)
+        {
+            <a class="btn btn-kb mt-3 me-2" asp-page="@Model.Home">@Model.HomeLabel</a>
+        }
+        <form method="post" asp-page="/Account/Logout" class="d-inline">
+            <button type="submit" class="btn btn-kb mt-3">Sign out</button>
+        </form>
+    }
+</div>

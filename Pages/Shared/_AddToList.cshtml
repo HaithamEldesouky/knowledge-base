@@ -1,0 +1,80 @@
+@model ITKnowledgeBase.Models.AddToListPanel
+
+<div class="kb-addlist" id="kbAddList" data-type="@Model.Type" data-id="@Model.Id">
+    <button type="button" class="btn btn-outline-secondary" id="kbAddListBtn" title="Save this item to one of your lists">✚ Save to list</button>
+    <div class="kb-addlist-menu" id="kbAddListMenu" hidden>
+        <div class="kb-addlist-head">Save to list</div>
+        <div class="kb-addlist-lists" id="kbAddListLists"><span class="text-muted small">Loading…</span></div>
+        <div class="kb-addlist-new">
+            <input type="text" id="kbNewListName" class="form-control form-control-sm" placeholder="New list name…" maxlength="100" />
+            <button type="button" class="btn btn-sm btn-kb" id="kbNewListBtn">Create &amp; add</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var box = document.getElementById('kbAddList');
+    if (!box) return;
+    var type = box.dataset.type, id = box.dataset.id;
+    var btn = document.getElementById('kbAddListBtn');
+    var menu = document.getElementById('kbAddListMenu');
+    var listsEl = document.getElementById('kbAddListLists');
+
+    function load() {
+        listsEl.innerHTML = '<span class="text-muted small">Loading…</span>';
+        fetch('/api/lists?type=' + encodeURIComponent(type) + '&id=' + id, { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(render)
+            .catch(function () { listsEl.innerHTML = '<span class="text-muted small">Could not load lists.</span>'; });
+    }
+    function render(lists) {
+        if (!lists || !lists.length) {
+            listsEl.innerHTML = '<span class="text-muted small">No lists yet — create one below.</span>';
+            return;
+        }
+        listsEl.innerHTML = '';
+        lists.forEach(function (l) {
+            var row = document.createElement('label');
+            row.className = 'kb-addlist-item';
+            var cb = document.createElement('input');
+            cb.type = 'checkbox'; cb.checked = l.containsCurrentItem;
+            cb.addEventListener('change', function () { toggle(l.id, cb.checked); });
+            var span = document.createElement('span');
+            span.textContent = l.name + ' (' + l.count + ')';
+            row.appendChild(cb); row.appendChild(span);
+            listsEl.appendChild(row);
+        });
+    }
+    function body() { var f = new URLSearchParams(); f.append('type', type); f.append('itemId', id); return f; }
+    function toggle(listId, add) {
+        fetch('/api/lists/' + listId + '/' + (add ? 'add' : 'remove'),
+            { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body() })
+            .then(load);
+    }
+
+    btn.addEventListener('click', function () {
+        var showing = !menu.hidden;
+        menu.hidden = showing;
+        if (!showing) load();
+    });
+    document.addEventListener('click', function (e) { if (!box.contains(e.target)) menu.hidden = true; });
+
+    var newName = document.getElementById('kbNewListName');
+    var newBtn = document.getElementById('kbNewListBtn');
+    function createAndAdd() {
+        var name = newName.value.trim();
+        if (!name) return;
+        var f = new URLSearchParams(); f.append('name', name);
+        fetch('/api/lists', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: f })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (created) {
+                newName.value = '';
+                if (created && created.id) return toggle(created.id, true);
+                load();
+            });
+    }
+    newBtn.addEventListener('click', createAndAdd);
+    newName.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); createAndAdd(); } });
+})();
+</script>

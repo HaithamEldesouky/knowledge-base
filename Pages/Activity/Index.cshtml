@@ -1,0 +1,69 @@
+@page
+@model ITKnowledgeBase.Pages.Activity.IndexModel
+@{
+    ViewData["Title"] = "Activity log";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Activity log</h1>
+        <p class="kb-sub">Every content change, and every approval decision — who, what and when (most recent first, last 300).</p>
+    </div>
+</div>
+
+<form method="get" class="kb-toolbar">
+    <select name="type" class="form-select" onchange="this.form.submit()" aria-label="Filter by type">
+        <option value="">All types</option>
+        @foreach (var t in ITKnowledgeBase.Pages.Activity.IndexModel.Types)
+        { <option value="@t" selected="@(t == Model.Type)">@t</option> }
+    </select>
+    <select name="action" class="form-select" onchange="this.form.submit()" aria-label="Filter by action">
+        <option value="">All actions</option>
+        @foreach (var a in ITKnowledgeBase.Pages.Activity.IndexModel.Actions)
+        { <option value="@a" selected="@(a == Model.Action)">@a</option> }
+    </select>
+    <select name="user" class="form-select" onchange="this.form.submit()" aria-label="Filter by user">
+        <option value="">All users</option>
+        @foreach (var u in Model.Actors)
+        { <option value="@u" selected="@(u == Model.Actor)">@u</option> }
+    </select>
+    <input type="date" name="from" class="form-control" style="max-width:170px" aria-label="From date"
+           value="@(Model.From?.ToString("yyyy-MM-dd"))" onchange="this.form.submit()" />
+    <input type="date" name="to" class="form-control" style="max-width:170px" aria-label="To date"
+           value="@(Model.To?.ToString("yyyy-MM-dd"))" onchange="this.form.submit()" />
+    @if (Model.IsFiltered)
+    { <a class="btn btn-link" asp-page="Index">Clear</a> }
+</form>
+
+<div class="kb-detail-card">
+    @if (!Model.Entries.Any())
+    {
+        <p class="text-muted mb-0">No activity matches these filters.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="kb-history">
+                <thead><tr><th>When</th><th>User</th><th>Action</th><th>Type</th><th>Item</th><th>Details</th></tr></thead>
+                <tbody>
+                    @foreach (var e in Model.Entries)
+                    {
+                        <tr>
+                            <td style="white-space:nowrap">@e.When.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                            <td>@e.UserName</td>
+                            <td><span class="kb-chip @ITKnowledgeBase.Pages.Activity.IndexModel.ActionClass(e.Action)">@e.Action</span></td>
+                            <td>@e.EntityType</td>
+                            <td>
+                                @if (ITKnowledgeBase.Pages.Activity.IndexModel.HasLink(e))
+                                { <a href="@ITKnowledgeBase.Pages.Activity.IndexModel.LinkFor(e)">@e.Title</a> }
+                                else
+                                { <text>@e.Title</text> }
+                            </td>
+                            <td class="kb-sub">@e.Details</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

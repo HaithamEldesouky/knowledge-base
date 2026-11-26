@@ -1,0 +1,79 @@
+@page
+@model ITKnowledgeBase.Pages.Account.SettingsModel
+@{
+    ViewData["Title"] = "Account & settings";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Account &amp; settings</h1>
+        <p class="kb-sub">Signed in as <strong>@CurrentUser.Name</strong> (@Model.CurrentUsername)@(Model.IsAdmin ? " · Admin" : "")</p>
+    </div>
+</div>
+
+@if (Model.FirstLogin || Model.MustChange) { <div class="alert alert-warning">You are using a <strong>temporary password</strong>. Please change it below.</div> }
+
+@* One tab is rendered at a time, picked by ?tab= (SettingsModel.ResolveTab); non-admins only ever get Account. *@
+@if (Model.IsAdmin)
+{
+    <ul class="nav nav-tabs mb-3">
+        @foreach (var t in ITKnowledgeBase.Pages.Account.SettingsModel.Tabs)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(t == Model.Tab ? "active" : "")" aria-current="@(t == Model.Tab ? "page" : null)" asp-page="/Account/Settings" asp-route-tab="@t">@t</a>
+            </li>
+        }
+    </ul>
+}
+
+<div class="row g-4">
+    @switch (Model.Tab)
+    {
+        case "Users":
+            <div class="col-12"><partial name="_SettingsUsers" model="Model" /></div>
+            <div class="col-12"><partial name="_SettingsMentors" model="Model" /></div>
+            break;
+        case "Permissions":
+            <div class="col-lg-6"><partial name="_SettingsPermissions" model="Model" /></div>
+            break;
+        case "Integrations":
+            <div class="col-lg-6"><partial name="_SettingsEmail" model="Model" /></div>
+            <div class="col-lg-6"><partial name="_SettingsApi" model="Model" /></div>
+            break;
+        case "System":
+            <div class="col-lg-6"><partial name="_SettingsDeploy" model="Model" /></div>
+            break;
+        default:
+            <div class="col-lg-6"><partial name="_SettingsPassword" model="Model" /></div>
+            @* Backup/restore copy or replace the whole KB, so /api/backup and /api/restore are admin-only. *@
+            if (Model.IsAdmin)
+            {
+                @* Update sits under Backup & restore; it replaces the app itself, and /api/update/* checks IsAdmin too. *@
+                <div class="col-lg-6 d-flex flex-column gap-4">
+                    <partial name="_SettingsBackup" model="Model" />
+                    <partial name="_SettingsUpdate" model="Model" />
+                </div>
+            }
+            break;
+    }
+</div>
+
+@section Scripts {
+    @if (Model.IsAdmin && Model.Tab == "Account")
+    {
+        @* Backup/restore and Update both run their jobs in the kbProgress window. *@
+        <script src="~/js/progress-dialog.js" asp-append-version="true"></script>
+        <script src="~/js/settings-restore.js" asp-append-version="true"></script>
+        <script src="~/js/settings-update.js" asp-append-version="true"></script>
+    }
+    <script>
+    (function () {
+        var c = document.getElementById('copyApiKey'), f = document.getElementById('apiKeyField');
+        if (c && f) c.addEventListener('click', function () {
+            navigator.clipboard.writeText(f.value).then(function () {
+                var o = c.textContent; c.textContent = 'Copied!'; setTimeout(function () { c.textContent = o; }, 1500);
+            });
+        });
+    })();
+    </script>
+}

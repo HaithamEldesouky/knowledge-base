@@ -1,0 +1,49 @@
+@model ITKnowledgeBase.ViewComponents.NotificationsVm
+
+<div class="dropdown kb-notif">
+    <button class="kb-icon-btn kb-notif-btn" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+            aria-expanded="false" title="Notifications" aria-label="Notifications">
+        🔔
+        @if (Model.Unread > 0)
+        {
+            <span class="kb-notif-badge">@(Model.Unread > 9 ? "9+" : Model.Unread.ToString())</span>
+        }
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end kb-notif-menu">
+        <li class="kb-notif-head">
+            <span class="fw-semibold">Notifications</span>
+            @if (Model.Unread > 0)
+            {
+                <button type="button" class="btn btn-link btn-sm p-0 kb-notif-readall">Mark all read</button>
+            }
+        </li>
+        @if (!Model.Recent.Any())
+        {
+            <li><span class="dropdown-item-text text-muted">Nothing yet.</span></li>
+        }
+        else
+        {
+            @foreach (var n in Model.Recent)
+            {
+                <li>
+                    <a class="dropdown-item kb-notif-item @(n.IsRead ? "" : "unread")" href="/n/@n.Id">
+                        <span class="kb-notif-text">@n.Text</span>
+                        <span class="kb-notif-time">@n.CreatedAt.ToLocalTime().ToString("dd MMM HH:mm")</span>
+                    </a>
+                </li>
+            }
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item text-center" asp-page="/Notifications">See all</a></li>
+        }
+    </ul>
+</div>
+
+<script>
+(function () {
+    var b = document.querySelector('.kb-notif-readall');
+    if (b) b.addEventListener('click', function () {
+        fetch('/api/notifications/read-all', { method: 'POST', credentials: 'same-origin' })
+            .then(function () { location.reload(); });
+    });
+})();
+</script>

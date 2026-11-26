@@ -1,0 +1,29 @@
+# Build output
+bin/
+obj/
+
+# User-specific / IDE
+.vs/
+*.user
+
+# Runtime data (database + uploaded media) — back these up separately, don't commit
+App_Data/kb.db
+App_Data/kb.db-*
+App_Data/uploads/*
+!App_Data/uploads/.gitkeep
+# Written by the app to hand the admin-set update path to deploy/update.ps1
+App_Data/update-path.txt
+App_Data/keys/
+App_Data/update/
+
+# Local embedding model (fetched via scripts/fetch-embedding-model.ps1, bundled at package time)
+# NOTE: named ml-models (not models) so the case-insensitive match on Windows can't ignore the Models/ source dir.
+/ml-models/
+
+# Build-package output (deployment zips)
+/artifacts/
+/it-knowledge-base/
+
+# Rendered walkthrough videos and their captions (the five attached to Projects).
+# They live in App_Data/uploads on each instance and are far too large for git.
+/video-trial/

@@ -1,0 +1,65 @@
+@page "{id:int}"
+@model ITKnowledgeBase.Pages.TaskReports.DetailsModel
+@{
+    ViewData["Title"] = Model.TaskReport.Title;
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Index" class="text-decoration-none">&larr; Tasks and Reports</a></p>
+        <div class="kb-row-head">
+            <span class="kb-tag">@Model.TaskReport.Category</span>
+            <h1 class="mb-0">@Model.TaskReport.Title</h1>
+            @if (!Model.TaskReport.IsPublished) { <span class="kb-draft-badge">Draft</span> }
+            @if (Model.HasPendingChange) { <span class="kb-pending-badge" title="A change to this item is waiting for an admin to approve it">Pending approval</span> }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.TaskReport.Summary))
+        {
+            <p class="kb-sub mt-2">@Model.TaskReport.Summary</p>
+        }
+        <partial name="_TagChips" model='new ITKnowledgeBase.Models.TagChips(Model.TaskReport.Tags, "/TaskReports/Index")' />
+    </div>
+    <div class="kb-actions">
+        <partial name="_FavoriteButton" model='new ITKnowledgeBase.Models.FavoriteButton("TaskReport", Model.TaskReport.Id, Model.IsFavorite)' />
+        <partial name="_AddToList" model='new ITKnowledgeBase.Models.AddToListPanel("TaskReport", Model.TaskReport.Id)' />
+        <a class="btn btn-outline-secondary" asp-page="/History/Index" asp-route-type="TaskReport" asp-route-id="@Model.TaskReport.Id">History</a>
+        <a class="btn btn-outline-secondary" href="/export/TaskReport/@Model.TaskReport.Id" title="Download as a Word file plus its media (a zip)">Export</a>
+        @if (Model.CanEdit)
+        {
+            <a class="btn btn-outline-secondary" asp-page="Edit" asp-route-id="@Model.TaskReport.Id">Edit</a>
+        }
+    </div>
+</div>
+
+<p class="mb-3"><span class="text-muted">Owner:</span> <strong>@Model.OwnerName</strong></p>
+
+@if (Model.TaskReport.Project is not null)
+{
+    <p class="mb-3">Related project:
+        <a asp-page="/Projects/Details" asp-route-id="@Model.TaskReport.Project.Id">@Model.TaskReport.Project.Name</a>
+    </p>
+}
+
+<partial name="_VersionSwitcher" model='new ITKnowledgeBase.Models.VersionSwitcher("TaskReport", Model.TaskReport.Id, Model.Versions, Model.ShownVersion, CurrentUser.CanWrite)' />
+
+<div class="kb-detail-card kb-content">
+    @if (!string.IsNullOrWhiteSpace(Model.TaskReport.ContentHtml))
+    {
+        @Html.Raw(Model.TaskReport.ContentHtml)
+    }
+    else
+    {
+        <p class="text-muted">No details yet.</p>
+    }
+</div>
+
+<partial name="_Attachments" model='new ITKnowledgeBase.Models.AttachmentPanel("TaskReport", Model.TaskReport.Id, Model.Attachments, Model.CanEdit)' />
+
+<partial name="_RelatedItems" model='new ITKnowledgeBase.Models.RelatedPanel("TaskReport", Model.TaskReport.Id, Model.CanEdit)' />
+
+<partial name="_Comments" model='new ITKnowledgeBase.Models.CommentPanel("TaskReport", Model.TaskReport.Id, Model.Comments, CurrentUser.Name, CurrentUser.IsAdmin)' />
+
+@* Authorship lives in the version line above — this is just the counter. *@
+<p class="text-muted mt-4" style="font-size:.82rem;">
+    @Model.TaskReport.ViewCount view(s)
+</p>

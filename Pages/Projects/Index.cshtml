@@ -1,0 +1,96 @@
+@page
+@model ITKnowledgeBase.Pages.Projects.IndexModel
+@{
+    ViewData["Title"] = "Projects";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Projects</h1>
+        <p class="kb-sub">Our main platforms and tools — how to use them and how they were built.</p>
+    </div>
+    <div class="kb-actions">
+        @if (CurrentUser.CanWrite)
+        {
+            <a class="btn btn-kb" asp-page="Create">+ New project</a>
+        }
+    </div>
+</div>
+
+<form method="get" class="kb-toolbar">
+    <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="Search projects…" />
+    @if (!string.IsNullOrWhiteSpace(Model.Tag))
+    {
+        <input type="hidden" name="tag" value="@Model.Tag" />
+    }
+    <partial name="_OwnerFilter" model="new ITKnowledgeBase.Models.OwnerFilter(Model.Owners, Model.Owner)" />
+    <select name="sort" class="form-select" style="max-width:200px" onchange="this.form.submit()">
+        <option value="name" selected="@(Model.Sort == "name")">Sort: Name (A–Z)</option>
+        <option value="updated" selected="@(Model.Sort == "updated")">Sort: Recently updated</option>
+        <option value="views" selected="@(Model.Sort == "views")">Sort: Most viewed</option>
+    </select>
+    <button class="btn btn-outline-secondary" type="submit">Search</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Q) || !string.IsNullOrWhiteSpace(Model.Owner) || !string.IsNullOrWhiteSpace(Model.Tag))
+    {
+        <a class="btn btn-link" asp-page="Index">Clear</a>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Tag))
+    {
+        <span class="ms-1">Tag: <span class="kb-chip active">@Model.Tag</span></span>
+    }
+    <span class="kb-spacer"></span>
+    <div class="kb-viewtoggle" data-scope="projects" data-target="projectsGrid">
+        <button type="button" data-view="grid" title="Grid view">▦</button>
+        <button type="button" data-view="list" title="List view">☰</button>
+    </div>
+</form>
+
+@if (!Model.Projects.Any())
+{
+    <div class="kb-empty">
+        <p class="mb-2">No projects yet.</p>
+        <a class="btn btn-kb" asp-page="Create">Add your first project</a>
+    </div>
+}
+else
+{
+    <div class="kb-grid" id="projectsGrid">
+        @foreach (var p in Model.Projects)
+        {
+            <a class="kb-card" asp-page="Details" asp-route-id="@p.Id"
+               data-card-type="Project" data-card-id="@p.Id">
+                <div class="kb-card-media">
+                    @if (!string.IsNullOrEmpty(p.ThumbnailUrl))
+                    {
+                        <img src="@p.ThumbnailUrl" alt="@p.Name" />
+                    }
+                    else
+                    {
+                        <span class="kb-initial">@(p.Name.Length > 0 ? p.Name[0].ToString().ToUpper() : "?")</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(p.VideoUrl))
+                    {
+                        <span class="kb-video-badge" title="Has a featured video">▶ @(ITKnowledgeBase.Services.FeaturedVideoService.FormatDuration(p.VideoDurationSeconds) ?? "Video")</span>
+                    }
+                    @if (CurrentUser.CanWrite)
+                    {
+                        <button type="button" class="kb-photo-edit" data-owner-type="Project" data-owner-id="@p.Id">✎ Photo</button>
+                    }
+                </div>
+                <div class="kb-card-body">
+                    @if (Model.PendingIds.Contains(p.Id))
+                    {
+                        <span class="kb-pending-badge" title="A change to this item is waiting for an admin to approve it">Pending approval</span>
+                    }
+                    <h3 class="kb-card-title">@p.Name</h3>
+                    <p class="kb-card-desc">@p.Summary</p>
+                    @if (CurrentUser.CanWrite)
+                    {
+                        <button type="button" class="kb-card-edit" title="Edit title and description">✎ Edit</button>
+                    }
+                    <div class="kb-card-meta">Updated @p.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy")</div>
+                </div>
+            </a>
+        }
+    </div>
+}

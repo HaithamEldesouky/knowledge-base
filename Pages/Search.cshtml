@@ -1,0 +1,138 @@
+@page
+@model ITKnowledgeBase.Pages.SearchModel
+@{
+    ViewData["Title"] = "Search";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Search</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Q))
+        {
+            <p class="kb-sub">@Model.Total result(s) for &ldquo;@Model.Q&rdquo;</p>
+        }
+    </div>
+</div>
+
+<form method="get" class="kb-toolbar">
+    <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="Search projects, solutions and scripts…" autofocus />
+    <button class="btn btn-kb" type="submit">Search</button>
+</form>
+
+@if (string.IsNullOrWhiteSpace(Model.Q))
+{
+    <div class="kb-empty">Type a term above to search across everything.</div>
+}
+else if (Model.Total == 0)
+{
+    <div class="kb-empty">No results found.</div>
+}
+else
+{
+    @if (Model.Projects.Any())
+    {
+        <div class="kb-section-title">Projects</div>
+        <div class="kb-mini-list">
+            @foreach (var p in Model.Projects)
+            {
+                <a class="kb-mini" asp-page="/Projects/Details" asp-route-id="@p.Id">
+                    <span class="kb-type-badge">Project</span>
+                    <span class="kb-mini-title">@p.Name</span>
+                    @if (Model.SemanticHits.Contains($"Project:{p.Id}")) { <span class="kb-ai-badge" title="Matched by meaning (AI semantic search)">✨ AI</span> }
+                    <span class="kb-mini-meta">@p.Summary</span>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.Solutions.Any())
+    {
+        <div class="kb-section-title">Solutions</div>
+        <div class="kb-mini-list">
+            @foreach (var s in Model.Solutions)
+            {
+                <a class="kb-mini" asp-page="/Solutions/Details" asp-route-id="@s.Id">
+                    <span class="kb-type-badge solution">@s.Category</span>
+                    <span class="kb-mini-title">@s.Title</span>
+                    @if (Model.SemanticHits.Contains($"Solution:{s.Id}")) { <span class="kb-ai-badge" title="Matched by meaning (AI semantic search)">✨ AI</span> }
+                    <span class="kb-mini-meta">@s.Summary</span>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.Scripts.Any())
+    {
+        <div class="kb-section-title">Scripts</div>
+        <div class="kb-mini-list">
+            @foreach (var s in Model.Scripts)
+            {
+                <a class="kb-mini" asp-page="/Scripts/Details" asp-route-id="@s.Id">
+                    <span class="kb-type-badge script">@s.Language</span>
+                    <span class="kb-mini-title">@s.Title</span>
+                    @if (Model.SemanticHits.Contains($"Script:{s.Id}")) { <span class="kb-ai-badge" title="Matched by meaning (AI semantic search)">✨ AI</span> }
+                    <span class="kb-mini-meta">@s.Description</span>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.TaskReports.Any())
+    {
+        <div class="kb-section-title">Tasks and Reports</div>
+        <div class="kb-mini-list">
+            @foreach (var r in Model.TaskReports)
+            {
+                <a class="kb-mini" asp-page="/TaskReports/Details" asp-route-id="@r.Id">
+                    <span class="kb-type-badge report">@r.Category</span>
+                    <span class="kb-mini-title">@r.Title</span>
+                    @if (Model.SemanticHits.Contains($"TaskReport:{r.Id}")) { <span class="kb-ai-badge" title="Matched by meaning (AI semantic search)">✨ AI</span> }
+                    <span class="kb-mini-meta">@r.Summary</span>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.Requests.Any())
+    {
+        <div class="kb-section-title">Queue</div>
+        <div class="kb-mini-list">
+            @foreach (var r in Model.Requests)
+            {
+                <a class="kb-mini" asp-page="/Requests/Details" asp-route-id="@r.Id">
+                    <span class="kb-type-badge request">@r.Category</span>
+                    <span class="kb-mini-title">@r.Title</span>
+                    @if (Model.SemanticHits.Contains($"Request:{r.Id}")) { <span class="kb-ai-badge" title="Matched by meaning (AI semantic search)">✨ AI</span> }
+                    <span class="kb-mini-meta">@(string.IsNullOrWhiteSpace(r.Handling) ? r.Summary : r.Handling)</span>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.Contacts.Any())
+    {
+        <div class="kb-section-title">Systems Owners</div>
+        <div class="kb-mini-list">
+            @foreach (var c in Model.Contacts)
+            {
+                <a class="kb-mini" asp-page="/Contacts/Index" asp-route-q="@c.ServiceName">
+                    <span class="kb-type-badge contact">Owner</span>
+                    <span class="kb-mini-title">@c.ServiceName</span>
+                    <span class="kb-mini-meta">@c.Owners</span>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.Attachments.Any())
+    {
+        <div class="kb-section-title">Attachments</div>
+        <div class="kb-mini-list">
+            @foreach (var a in Model.Attachments)
+            {
+                <a class="kb-mini" href="@a.Url">
+                    <span class="kb-type-badge attach">📎 File</span>
+                    <span class="kb-mini-title">@a.FileName</span>
+                    <span class="kb-mini-meta">
+                        @if (a.InText) { <text>match inside file · </text> }
+                        on @a.OwnerType “@a.OwnerTitle”
+                    </span>
+                </a>
+            }
+        </div>
+    }
+}

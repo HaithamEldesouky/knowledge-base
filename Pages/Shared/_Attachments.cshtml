@@ -1,0 +1,158 @@
+@model ITKnowledgeBase.Models.AttachmentPanel
+@{
+    static string Human(long bytes)
+    {
+        string[] u = { "B", "KB", "MB", "GB" };
+        double s = bytes; int i = 0;
+        while (s >= 1024 && i < u.Length - 1) { s /= 1024; i++; }
+        return $"{s:0.#} {u[i]}";
+    }
+}
+
+<div class="d-flex align-items-center mb-3 mt-4">
+    <h2 class="h5 mb-0">Attachments</h2>
+    @if (Model.CanEdit)
+    {
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="attachAddBtn">+ Add files</button>
+        <input type="file" id="attachFileInput" class="d-none" multiple />
+    }
+</div>
+
+@if (!Model.Items.Any())
+{
+    <p class="text-muted" id="attachEmpty">No files attached@(Model.CanEdit ? " yet — use “Add files”, or drop them here, to attach runbooks, configs or scripts." : ".")</p>
+}
+
+<div class="kb-attach-list" id="attachList">
+    @foreach (var a in Model.Items)
+    {
+        <div class="kb-attach">
+            <span class="kb-attach-icon">📎</span>
+            <a class="kb-attach-name" href="/attachments/@a.Id/download">@a.FileName</a>
+            <span class="kb-attach-meta">@Human(a.SizeBytes) · @a.UploadedBy · @a.UploadedAt.ToLocalTime().ToString("dd MMM yyyy")</span>
+            @if (Model.CanEdit)
+            {
+                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2 attach-del" data-id="@a.Id" title="Remove">✕</button>
+            }
+        </div>
+    }
+</div>
+
+@if (Model.CanEdit)
+{
+    <script>
+    (function () {
+        var ownerType = '@Model.OwnerType', ownerId = '@Model.OwnerId';
+        var maxBytes = @(ITKnowledgeBase.Services.FileStorageService.MaxBytes);
+        var btn = document.getElementById('attachAddBtn');
+        var input = document.getElementById('attachFileInput');
+        var list = document.getElementById('attachList');
+        var zone = list ? list.parentElement : null;
+
+        function humanBytes(bytes) {
+            var units = ['B', 'KB', 'MB', 'GB'], size = bytes, i = 0;
+            while (size >= 1024 && i < units.length - 1) { size /= 1024; i++; }
+            return (Math.round(size * 10) / 10) + ' ' + units[i];
+        }
+
+        // One request for the whole selection: the approval queue keeps one pending change per
+        // item, so a request per file would leave a non-admin with only the last one queued.
+        function upload(files) {
+            files = Array.prototype.slice.call(files || []);
+            if (!files.length) return;
+
+            // Checked here so the browser never sends an over-limit file: past the limit the
+            // connection resets and the user just sees "Failed to fetch" with no explanation.
+            var oversize = files.filter(function (f) { return f.size > maxBytes; });
+            files = files.filter(function (f) { return f.size <= maxBytes; });
+            if (oversize.length) {
+                alert('Not attached — over 200 MB:\n\n' + oversize.map(function (f) { return f.name; }).join('\n'));
+            }
+            if (!files.length) return;
+
+            // The server also caps the combined size of one multipart request (same 200 MB
+            // figure as the per-file limit), not just each file on its own — several files that
+            // are each under the limit can still add up past it and hit the same unexplained
+            // "Failed to fetch".
+            var totalBytes = files.reduce(function (sum, f) { return sum + f.size; }, 0);
+            if (totalBytes > maxBytes) {
+                alert('Not attached — the ' + files.length + ' selected files total ' + humanBytes(totalBytes) +
+                    ', over the 200 MB combined upload limit. Add them in smaller batches.');
+                return;
+            }
+
+            var fd = new FormData();
+            files.forEach(function (f) { fd.append('file', f); });
+            fd.append('ownerType', ownerType);
+            fd.append('ownerId', ownerId);
+
+            var label = files.length === 1 ? files[0].name : files.length + ' files';
+            if (btn) { btn.disabled = true; btn.textContent = 'Uploading ' + label + '…'; }
+
+            fetch('/api/attachments', { method: 'POST', body: fd })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                .then(function (res) {
+                    var j = res.j || {};
+                    if (!res.ok) {
+                        alert('Upload failed: ' + (j.error || 'error'));
+                        reset();
+                        return;
+                    }
+                    // Some files can be refused (type or size) while the rest go through.
+                    var refused = (j.failed || []).map(function (f) { return f.fileName + ' — ' + f.error; });
+                    if (j.pending) {
+                        reset();
+                        kbToast(j.message + (refused.length ? ' ' + refused.length + ' file(s) were refused.' : ''));
+                        if (refused.length) alert('Not attached:\n\n' + refused.join('\n'));
+                        return;
+                    }
+                    if (refused.length) alert('Not attached:\n\n' + refused.join('\n'));
+                    location.reload();
+                })
+                .catch(function (e) { alert('Upload error: ' + e); reset(); });
+        }
+
+        function reset() {
+            if (btn) { btn.disabled = false; btn.textContent = '+ Add files'; }
+            if (input) input.value = '';
+        }
+
+        if (btn && input) {
+            btn.addEventListener('click', function () { input.click(); });
+            input.addEventListener('change', function () { upload(input.files); });
+        }
+
+        // Drop a folder's worth of files straight onto the panel.
+        if (zone) {
+            ['dragenter', 'dragover'].forEach(function (ev) {
+                zone.addEventListener(ev, function (e) {
+                    e.preventDefault(); e.stopPropagation();
+                    zone.classList.add('kb-drop-active');
+                });
+            });
+            ['dragleave', 'drop'].forEach(function (ev) {
+                zone.addEventListener(ev, function (e) {
+                    e.preventDefault(); e.stopPropagation();
+                    if (ev === 'dragleave' && zone.contains(e.relatedTarget)) return;
+                    zone.classList.remove('kb-drop-active');
+                });
+            });
+            zone.addEventListener('drop', function (e) {
+                if (e.dataTransfer && e.dataTransfer.files) upload(e.dataTransfer.files);
+            });
+        }
+
+        document.querySelectorAll('.attach-del').forEach(function (b) {
+            b.addEventListener('click', function () {
+                if (!confirm('Remove this attachment?')) return;
+                fetch('/api/attachments/' + b.getAttribute('data-id') + '/delete', { method: 'POST' })
+                    .then(function (r) { return r.json().catch(function () { return {}; }); })
+                    .then(function (j) {
+                        if (j.pending) { kbToast(j.message); return; }
+                        location.reload();
+                    });
+            });
+        });
+    })();
+    </script>
+}

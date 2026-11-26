@@ -1,0 +1,99 @@
+@model ITKnowledgeBase.Models.TaskReport
+@{
+    var users = ViewData["Users"] as IEnumerable<ITKnowledgeBase.Models.AppUser> ?? Enumerable.Empty<ITKnowledgeBase.Models.AppUser>();
+}
+@{
+    var categories = ViewData["Categories"] as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var projects = ViewData["Projects"] as IEnumerable<ITKnowledgeBase.Models.Project> ?? Enumerable.Empty<ITKnowledgeBase.Models.Project>();
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<partial name="_RequiredLegend" />
+<input type="hidden" asp-for="ThumbnailUrl" />
+
+<div class="row">
+    <div class="col-md-8 mb-3">
+        <label asp-for="Title" class="form-label fw-semibold"></label>
+        <input asp-for="Title" class="form-control" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="Category" class="form-label fw-semibold"></label>
+        <input asp-for="Category" class="form-control" list="reportCategoryOptions" placeholder="e.g. Azure, Backup, Inventory" />
+        <datalist id="reportCategoryOptions">
+            @foreach (var c in categories) { <option value="@c"></option> }
+        </datalist>
+        <span asp-validation-for="Category" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Summary" class="form-label fw-semibold"></label>
+    <textarea asp-for="Summary" class="form-control" rows="2" placeholder="One line shown in the list"></textarea>
+    <span asp-validation-for="Summary" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        @if (ViewData["ApprovalEdit"] is true)
+        {
+            <label class="form-label fw-semibold">Owner</label>
+            <input class="form-control" value="@(users.FirstOrDefault(u => u.Username == Model.OwnerUsername)?.DisplayName ?? Model.OwnerUsername ?? "—")" readonly />
+            <div class="form-text">Kept as submitted; the owner can't be changed while approving.</div>
+        }
+        else
+        {
+            @await Html.PartialAsync("_OwnerSelect", new ITKnowledgeBase.Models.OwnerPicker("TaskReport.OwnerUsername", "Owner", Model.OwnerUsername, users, "Who is responsible for this. Choose N/A if nobody is."))
+        }
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Tags" class="form-label fw-semibold"></label>
+        <input asp-for="Tags" class="form-control" placeholder="comma, separated, tags" />
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="ProjectId" class="form-label fw-semibold">Related project (optional)</label>
+        <select asp-for="ProjectId" class="form-select">
+            <option value="">— none —</option>
+            @foreach (var p in projects)
+            {
+                <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Name</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label class="form-label fw-semibold">Thumbnail image</label>
+    @if (!string.IsNullOrEmpty(Model.ThumbnailUrl))
+    {
+        <div class="mb-2"><img src="@Model.ThumbnailUrl" alt="current thumbnail" style="height:90px;border-radius:8px;" /></div>
+    }
+    @if (ViewData["ApprovalEdit"] is true)
+    {
+        <div class="form-text">Kept as submitted; the thumbnail can't be changed while approving.</div>
+    }
+    else
+    {
+        <input type="file" name="Thumbnail" accept="image/*" class="form-control" />
+        <div class="form-text">Optional. Shown on the card.</div>
+    }
+</div>
+
+<div class="mb-4">
+    @await Html.PartialAsync("_RichEditor", new ITKnowledgeBase.Models.EditorField("editorContent", "TaskReport.ContentHtml", Model.ContentHtml, "Details", true))
+    <span asp-validation-for="ContentHtml" class="text-danger"></span>
+</div>
+
+@if (ViewData["ApprovalEdit"] is not true)
+{
+<div class="mb-3 kb-publish-toggle">
+    <div class="form-check">
+        <input asp-for="IsPublished" class="form-check-input" />
+        <label class="form-check-label" asp-for="IsPublished">Published</label>
+    </div>
+    <div class="form-text">Uncheck to save as a <strong>draft</strong> — only editors see drafts until you publish.</div>
+</div>
+}

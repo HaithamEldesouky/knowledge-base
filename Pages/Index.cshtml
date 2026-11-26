@@ -1,0 +1,165 @@
+@page
+@model ITKnowledgeBase.Pages.IndexModel
+@{
+    ViewData["Title"] = "Home";
+
+    (string pg, string css) Link(string type) => type switch
+    {
+        "Project" => ("/Projects/Details", ""),
+        "Solution" => ("/Solutions/Details", "solution"),
+        "TaskReport" => ("/TaskReports/Details", "report"),
+        "Request" => ("/Requests/Details", "request"),
+        _ => ("/Scripts/Details", "script"),
+    };
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>IT Knowledge Base</h1>
+        <p class="kb-sub">Everything the team needs — platforms, fixes and scripts — in one place.</p>
+    </div>
+    @if (Model.StaleCount is int stale)
+    {
+        <div class="kb-actions">
+            <a class="kb-audit-chip@(stale > 0 ? " has-stale" : "")" asp-page="/Audit/Index" title="Items not edited or reviewed within the review period">
+                <svg class="kb-audit-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5V3h6v1.5" /><path d="m9 13 2 2 4-4" />
+                </svg>
+                <span>Content audit</span>
+                <span class="kb-audit-state">@(stale == 0 ? "All reviewed" : $"{stale} to review")</span>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="kb-grid">
+    <a class="kb-card" asp-page="/Solutions/Index">
+        <div class="kb-card-media"><img src="~/img/seed/dash-solutions.jpg" alt="Solutions" /></div>
+        <div class="kb-card-body">
+            <h3>Solutions</h3>
+            <p>Documented fixes for recurring issues, grouped by category.</p>
+            <div class="kb-card-meta">@Model.SolutionCount solution(s)</div>
+        </div>
+    </a>
+    <a class="kb-card" asp-page="/Projects/Index">
+        <div class="kb-card-media"><img src="~/img/seed/dash-projects.jpg" alt="Projects" /></div>
+        <div class="kb-card-body">
+            <h3>Projects</h3>
+            <p>Main platforms and tools (SCVMM, MDT…) with usage and build documentation.</p>
+            <div class="kb-card-meta">@Model.ProjectCount project(s)</div>
+        </div>
+    </a>
+    <a class="kb-card" asp-page="/TaskReports/Index">
+        <div class="kb-card-media"><img src="~/img/seed/dash-reports.jpg" alt="Tasks and Reports" /></div>
+        <div class="kb-card-body">
+            <h3>Tasks and Reports</h3>
+            <p>Recurring tasks, reports and records — consumption, backups, inventory and more.</p>
+            <div class="kb-card-meta">@Model.TaskReportCount item(s)</div>
+        </div>
+    </a>
+    <a class="kb-card" asp-page="/GetStarted/Index">
+        <div class="kb-card-media"><img src="~/img/seed/dash-newcomer.svg" alt="Newcomer" /></div>
+        <div class="kb-card-body">
+            <h3>Newcomer</h3>
+            <p>Onboarding roadmap — what to learn as you join the team.</p>
+            <div class="kb-card-meta">@Model.RoadmapCount step(s)</div>
+        </div>
+    </a>
+    <a class="kb-card" asp-page="/Requests/Index">
+        <div class="kb-card-media"><img src="~/img/seed/dash-queue.svg" alt="Queue" /></div>
+        <div class="kb-card-body">
+            <h3>Queue</h3>
+            <p>How each kind of ticket is handled — who approves it, or where it goes.</p>
+            <div class="kb-card-meta">@Model.RequestCount queue item(s)</div>
+        </div>
+    </a>
+    <a class="kb-card" asp-page="/Scripts/Index">
+        <div class="kb-card-media"><img src="~/img/seed/dash-scripts.jpg" alt="Scripts" /></div>
+        <div class="kb-card-body">
+            <h3>Scripts</h3>
+            <p>Ready-to-run scripts with one-click copy and syntax highlighting.</p>
+            <div class="kb-card-meta">@Model.ScriptCount script(s)</div>
+        </div>
+    </a>
+    <a class="kb-card" asp-page="/Contacts/Index">
+        <div class="kb-card-media"><img src="~/img/seed/dash-contacts.svg" alt="Systems Owners" /></div>
+        <div class="kb-card-body">
+            <h3>Systems Owners</h3>
+            <p>Ownership directory — who owns each system or service.</p>
+            <div class="kb-card-meta">@Model.ContactCount system(s)</div>
+        </div>
+    </a>
+</div>
+
+@if (Model.Topics.Any())
+{
+    <div class="kb-section-title">Browse by topic</div>
+    <div class="kb-topics mb-2">
+        @foreach (var t in Model.Topics)
+        {
+            <a class="kb-topic-chip" asp-page="/Browse" asp-route-category="@t">@t</a>
+        }
+        <a class="kb-topic-chip kb-topic-all" asp-page="/Browse">All topics →</a>
+    </div>
+}
+
+@if (Model.Favorites.Any())
+{
+    <div class="kb-section-title">★ My favorites</div>
+    <div class="kb-mini-list mb-2">
+        @foreach (var i in Model.Favorites)
+        {
+            var (pg, css) = Link(i.Type);
+            <a class="kb-mini" asp-page="@pg" asp-route-id="@i.Id">
+                <span class="kb-type-badge @css">@i.Type</span>
+                <span class="kb-mini-title">@i.Title</span>
+                <span class="kb-mini-meta">@i.Meta</span>
+            </a>
+        }
+    </div>
+}
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="kb-section-title">Recently updated</div>
+        @if (!Model.Recent.Any())
+        {
+            <p class="text-muted">Nothing yet.</p>
+        }
+        else
+        {
+            <div class="kb-mini-list">
+                @foreach (var i in Model.Recent)
+                {
+                    var (pg, css) = Link(i.Type);
+                    <a class="kb-mini" asp-page="@pg" asp-route-id="@i.Id">
+                        <span class="kb-type-badge @css">@i.Type</span>
+                        <span class="kb-mini-title">@i.Title</span>
+                        <span class="kb-mini-meta">@i.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy")</span>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+    <div class="col-lg-6">
+        <div class="kb-section-title">Most viewed</div>
+        @if (!Model.MostViewed.Any())
+        {
+            <p class="text-muted">No views recorded yet.</p>
+        }
+        else
+        {
+            <div class="kb-mini-list">
+                @foreach (var i in Model.MostViewed)
+                {
+                    var (pg, css) = Link(i.Type);
+                    <a class="kb-mini" asp-page="@pg" asp-route-id="@i.Id">
+                        <span class="kb-type-badge @css">@i.Type</span>
+                        <span class="kb-mini-title">@i.Title</span>
+                        <span class="kb-mini-meta">@i.ViewCount view(s)</span>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

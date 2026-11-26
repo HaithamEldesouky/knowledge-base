@@ -1,0 +1,87 @@
+@model ITKnowledgeBase.Models.Solution
+@{
+    var categories = ViewData["Categories"] as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var projects = ViewData["Projects"] as IEnumerable<ITKnowledgeBase.Models.Project> ?? Enumerable.Empty<ITKnowledgeBase.Models.Project>();
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<partial name="_RequiredLegend" />
+<input type="hidden" asp-for="ThumbnailUrl" />
+
+<div class="row">
+    <div class="col-md-8 mb-3">
+        <label asp-for="Title" class="form-label fw-semibold"></label>
+        <input asp-for="Title" class="form-control" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="Category" class="form-label fw-semibold"></label>
+        <input asp-for="Category" class="form-control" list="categoryOptions" placeholder="e.g. Network, Teams" />
+        <datalist id="categoryOptions">
+            @foreach (var c in categories) { <option value="@c"></option> }
+        </datalist>
+        <span asp-validation-for="Category" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Summary" class="form-label fw-semibold"></label>
+    <textarea asp-for="Summary" class="form-control" rows="2" placeholder="One line shown in the solutions list"></textarea>
+    <span asp-validation-for="Summary" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-md-5 mb-3">
+        <label asp-for="Tags" class="form-label fw-semibold"></label>
+        <input asp-for="Tags" class="form-control" placeholder="comma, separated, tags" />
+    </div>
+    <div class="col-md-3 mb-3">
+        <label asp-for="TicketCount" class="form-label fw-semibold"></label>
+        <input asp-for="TicketCount" type="number" min="0" class="form-control" placeholder="optional" />
+        <div class="form-text">Tickets this fix resolved. Orders “Most common”.</div>
+        <span asp-validation-for="TicketCount" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="ProjectId" class="form-label fw-semibold">Related project (optional)</label>
+        <select asp-for="ProjectId" class="form-select">
+            <option value="">— none —</option>
+            @foreach (var p in projects)
+            {
+                <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Name</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label class="form-label fw-semibold">Thumbnail image</label>
+    @if (!string.IsNullOrEmpty(Model.ThumbnailUrl))
+    {
+        <div class="mb-2"><img src="@Model.ThumbnailUrl" alt="current thumbnail" style="height:90px;border-radius:8px;" /></div>
+    }
+    @if (ViewData["ApprovalEdit"] is true)
+    {
+        <div class="form-text">Kept as submitted; the thumbnail can't be changed while approving.</div>
+    }
+    else
+    {
+        <input type="file" name="Thumbnail" accept="image/*" class="form-control" />
+        <div class="form-text">Optional. Shown on the solution card. Leave empty to keep the current image.</div>
+    }
+</div>
+
+<div class="mb-4">
+    @await Html.PartialAsync("_RichEditor", new ITKnowledgeBase.Models.EditorField("editorContent", "Solution.ContentHtml", Model.ContentHtml, "Details (symptoms, cause, resolution)", true))
+    <span asp-validation-for="ContentHtml" class="text-danger"></span>
+</div>
+
+@if (ViewData["ApprovalEdit"] is not true)
+{
+<div class="mb-3 kb-publish-toggle">
+    <div class="form-check">
+        <input asp-for="IsPublished" class="form-check-input" />
+        <label class="form-check-label" asp-for="IsPublished">Published</label>
+    </div>
+    <div class="form-text">Uncheck to save as a <strong>draft</strong> — only editors see drafts until you publish.</div>
+</div>
+}

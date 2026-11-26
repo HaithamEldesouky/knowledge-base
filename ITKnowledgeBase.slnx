@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ITKnowledgeBase.csproj" />
+  <Project Path="Tests/Tests.csproj" />
+</Solution>

@@ -1,0 +1,153 @@
+@page
+@model ITKnowledgeBase.Pages.Contacts.IndexModel
+@{
+    ViewData["Title"] = "Systems Owners";
+    string Href(string u) => u.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? u : "https://" + u;
+    var avatarColors = new[] { "1F5FBF", "0D9488", "6D28D9", "B45309", "075985", "BE185D", "047857", "4338CA" };
+    string AvatarColor(string s) { int h = 0; foreach (var ch in s) h = (h * 31 + ch) & 0x7fffffff; return avatarColors[h % avatarColors.Length]; }
+    string Initial(string s) => string.IsNullOrWhiteSpace(s) ? "?" : s.Trim()[0].ToString().ToUpper();
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Systems Owners</h1>
+        <p class="kb-sub">Who owns which system or service — the quick "who do I contact for X" list.</p>
+    </div>
+    <div class="kb-actions">
+        @if (Model.CanEdit)
+        {
+            <button type="button" class="btn btn-kb" id="addContactBtn">+ New entry</button>
+        }
+    </div>
+</div>
+
+<form method="get" class="kb-toolbar">
+    <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="Search service, owner, URL…" />
+    <select name="category" class="form-select" onchange="this.form.submit()">
+        <option value="">All categories</option>
+        @foreach (var c in Model.Categories)
+        {
+            <option value="@c" selected="@(c == Model.Category)">@c</option>
+        }
+    </select>
+    <button class="btn btn-outline-secondary" type="submit">Search</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Q) || !string.IsNullOrWhiteSpace(Model.Category))
+    {
+        <a class="btn btn-link" asp-page="Index">Clear</a>
+    }
+</form>
+
+@if (!Model.Contacts.Any())
+{
+    <div class="kb-empty">
+        <p class="mb-2">No systems listed yet.</p>
+        @if (Model.CanEdit)
+        {
+            <button type="button" class="btn btn-kb" id="addContactBtn2">Add the first entry</button>
+        }
+    </div>
+}
+else
+{
+    <div class="kb-table-wrap">
+        <table class="table kb-table align-middle">
+            <thead>
+                <tr>
+                    <th>Service / System</th>
+                    <th>Owner(s)</th>
+                    <th>Category</th>
+                    <th>Notes</th>
+                    @if (Model.CanEdit)
+                    {
+                        <th class="text-end">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Contacts)
+                {
+                    <tr>
+                        <td>
+                            <div class="kb-contact-cell">
+                                <span class="kb-contact-avatar" style="background:#@AvatarColor(c.ServiceName)">@Initial(c.ServiceName)</span>
+                                <div>
+                                    <div class="fw-semibold">@c.ServiceName</div>
+                                    @if (!string.IsNullOrWhiteSpace(c.Url))
+                                    {
+                                        <a class="kb-contact-url" href="@Href(c.Url!)" target="_blank" rel="noopener">@c.Url</a>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+                        <td>@c.Owners</td>
+                        <td>@(string.IsNullOrWhiteSpace(c.Category) ? "" : c.Category)</td>
+                        <td class="kb-contact-notes">@c.Notes</td>
+                        @if (Model.CanEdit)
+                        {
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-secondary kb-edit-contact"
+                                        data-id="@c.Id" data-service="@c.ServiceName" data-url="@c.Url"
+                                        data-owners="@c.Owners" data-category="@c.Category" data-notes="@c.Notes">Edit</button>
+                                @if (CurrentUser.CanDelete)
+                                {
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" class="d-inline"
+                                          onsubmit="return confirm('Delete this entry? This cannot be undone.');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.CanEdit)
+{
+    <partial name="_ContactModal" model="Model" />
+}
+
+@section Scripts {
+<script>
+(function () {
+    var modalEl = document.getElementById('contactModal');
+    if (!modalEl) return;
+    var modal = new bootstrap.Modal(modalEl);
+    var title = document.getElementById('contactModalTitle');
+    var f = {
+        id: modalEl.querySelector('[name="Input.Id"]'),
+        service: modalEl.querySelector('[name="Input.ServiceName"]'),
+        url: modalEl.querySelector('[name="Input.Url"]'),
+        owners: modalEl.querySelector('[name="Input.Owners"]'),
+        category: modalEl.querySelector('[name="Input.Category"]'),
+        notes: modalEl.querySelector('[name="Input.Notes"]')
+    };
+
+    function openAdd() {
+        title.textContent = 'New system owner';
+        f.id.value = '0';
+        f.service.value = ''; f.url.value = ''; f.owners.value = ''; f.category.value = ''; f.notes.value = '';
+        modal.show();
+    }
+    ['addContactBtn', 'addContactBtn2'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) b.addEventListener('click', openAdd);
+    });
+
+    document.querySelectorAll('.kb-edit-contact').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            title.textContent = 'Edit system owner';
+            f.id.value = btn.dataset.id;
+            f.service.value = btn.dataset.service || '';
+            f.url.value = btn.dataset.url || '';
+            f.owners.value = btn.dataset.owners || '';
+            f.category.value = btn.dataset.category || '';
+            f.notes.value = btn.dataset.notes || '';
+            modal.show();
+        });
+    });
+})();
+</script>
+}

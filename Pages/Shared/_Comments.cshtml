@@ -1,0 +1,109 @@
+@model ITKnowledgeBase.Models.CommentPanel
+
+<h2 class="h5 mb-3 mt-4">Notes &amp; comments</h2>
+
+<div class="kb-comments">
+    @if (!Model.Comments.Any())
+    {
+        <p class="text-muted" id="commentsEmpty">No notes yet. Add the first one below.</p>
+    }
+    @foreach (var c in Model.Comments)
+    {
+        <div class="kb-comment">
+            <div class="kb-comment-head">
+                <span class="kb-comment-author">@c.Author</span>
+                <span class="kb-comment-date">@c.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</span>
+                @if (c.Author == Model.CurrentUser || Model.IsAdmin)
+                {
+                    <button type="button" class="kb-comment-del" data-id="@c.Id" title="Delete note">✕</button>
+                }
+            </div>
+            <div class="kb-comment-body">@c.Body</div>
+        </div>
+    }
+</div>
+
+<form class="kb-comment-form mt-2" id="commentForm">
+    <input type="hidden" id="commentItemType" value="@Model.ItemType" />
+    <input type="hidden" id="commentItemId" value="@Model.ItemId" />
+    <div class="kb-mention-wrap">
+        <textarea id="commentBody" class="form-control" rows="2" placeholder="Add a note… type @@ to mention a teammate" maxlength="4000" autocomplete="off"></textarea>
+        <div class="kb-mention-suggest" id="mentionSuggest" hidden></div>
+    </div>
+    <div class="mt-2"><button type="submit" class="btn btn-kb btn-sm">Add note</button></div>
+</form>
+
+<script>
+(function () {
+    var form = document.getElementById('commentForm');
+    if (form) form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var body = document.getElementById('commentBody').value.trim();
+        if (!body) return;
+        var fd = new FormData();
+        fd.append('itemType', document.getElementById('commentItemType').value);
+        fd.append('itemId', document.getElementById('commentItemId').value);
+        fd.append('body', body);
+        fetch('/api/comment', { method: 'POST', body: fd })
+            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (res) {
+                if (!res.ok) { alert('Could not add note: ' + (res.j.error || 'error')); return; }
+                if (res.j.pending) { document.getElementById('commentBody').value = ''; kbToast(res.j.message); return; }
+                location.reload();
+            })
+            .catch(function (e) { alert('Error: ' + e); });
+    });
+    document.querySelectorAll('.kb-comment-del').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (!confirm('Delete this note?')) return;
+            fetch('/api/comment/' + b.getAttribute('data-id') + '/delete', { method: 'POST' })
+                .then(function (r) { return r.json().catch(function () { return {}; }); })
+                .then(function (j) { if (j.pending) { kbToast(j.message); return; } location.reload(); });
+        });
+    });
+
+    // @@mention autocomplete
+    var ta = document.getElementById('commentBody');
+    var sug = document.getElementById('mentionSuggest');
+    if (ta && sug) {
+        var timer;
+        function currentToken() {
+            var pos = ta.selectionStart;
+            var upto = ta.value.slice(0, pos);
+            var m = upto.match(/@@([A-Za-z0-9._\-]*)$/);
+            return m ? { term: m[1], start: pos - m[1].length - 1, end: pos } : null;
+        }
+        function hide() { sug.hidden = true; sug.innerHTML = ''; }
+        function pick(username, tok) {
+            var before = ta.value.slice(0, tok.start);
+            var after = ta.value.slice(tok.end);
+            ta.value = before + '@@' + username + ' ' + after;
+            var caret = (before + '@@' + username + ' ').length;
+            ta.focus(); ta.setSelectionRange(caret, caret);
+            hide();
+        }
+        ta.addEventListener('input', function () {
+            clearTimeout(timer);
+            var tok = currentToken();
+            if (!tok || tok.term.length < 1) { hide(); return; }
+            timer = setTimeout(function () {
+                fetch('/api/mention-search?q=' + encodeURIComponent(tok.term), { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : []; })
+                    .then(function (users) {
+                        if (!users || !users.length) { hide(); return; }
+                        sug.innerHTML = '';
+                        users.forEach(function (u) {
+                            var el = document.createElement('button');
+                            el.type = 'button'; el.className = 'kb-mention-item';
+                            el.innerHTML = '<strong>' + u.displayName + '</strong> <span class="text-muted">@@' + u.username + '</span>';
+                            el.addEventListener('click', function () { pick(u.username, currentToken() || tok); });
+                            sug.appendChild(el);
+                        });
+                        sug.hidden = false;
+                    });
+            }, 180);
+        });
+        ta.addEventListener('blur', function () { setTimeout(hide, 150); });
+    }
+})();
+</script>

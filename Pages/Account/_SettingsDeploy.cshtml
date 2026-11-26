@@ -1,0 +1,15 @@
+@model ITKnowledgeBase.Pages.Account.SettingsModel
+
+<div class="kb-detail-card">
+    <h2 class="h5 mb-2">Deployment</h2>
+    <p class="text-muted mb-2" style="font-size:.9rem;">Folder <code>deploy\update.ps1</code> scans on the server for new package zips.</p>
+    <form method="post" asp-page-handler="SaveUpdatePath" class="row g-2 align-items-end">
+        <div class="col-sm-8">
+            <label class="form-label fw-semibold">Update path</label>
+            <input name="UpdatePathInput" value="@Model.Config.UpdatePath" class="form-control" placeholder="dist" />
+        </div>
+        <div class="col-sm-4 d-grid">
+            <button type="submit" class="btn btn-kb">Save</button>
+        </div>
+    </form>
+</div>

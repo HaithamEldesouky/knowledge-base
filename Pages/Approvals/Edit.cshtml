@@ -1,0 +1,37 @@
+@page "{id:int}"
+@model ITKnowledgeBase.Pages.Approvals.EditModel
+@{
+    ViewData["Title"] = "Edit then approve";
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Index" class="text-decoration-none">&larr; Back to approvals</a></p>
+        <h1>Edit then approve</h1>
+        <p class="kb-sub">
+            @ITKnowledgeBase.Pages.Approvals.IndexModel.Headline(Model.Change) submitted by <strong>@Model.Change.SubmittedBy</strong>.
+            Correct it below; saving approves your version as <strong>@Model.Change.SubmittedBy</strong>'s change and tells them it was approved with edits.
+            The thumbnail, the owner, a project's editors, the featured video and the Published setting stay as submitted, so an approved draft stays a draft.
+        </p>
+        @if (ITKnowledgeBase.Pages.Approvals.IndexModel.IsDraft(Model.Change))
+        {
+            <span class="kb-draft-badge" title="Approving keeps it a draft">Draft</span>
+        }
+    </div>
+</div>
+
+<div class="kb-detail-card">
+    <form method="post">
+        @await Html.PartialAsync(Model.FormPartial, Model.Item, new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { TemplateInfo = { HtmlFieldPrefix = Model.Prefix } })
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-kb">✓ Save and approve</button>
+            <a class="btn btn-outline-secondary" asp-page="Index">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/lib/quill/quill.js"></script>
+    <script src="~/lib/quill-table-better/quill-table-better.js"></script>
+    <script src="~/js/kb-editor.js"></script>
+}

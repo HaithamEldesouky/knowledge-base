@@ -1,0 +1,47 @@
+@page
+@model ITKnowledgeBase.Pages.Account.LoginModel
+@{
+    Layout = null;
+    var version = Config["AppInfo:Version"] ?? "1.0";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign in · IT Knowledge Base</title>
+    <script>(function(){var t=null;try{t=localStorage.getItem('kb-theme');}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);})();</script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="kb-login-body">
+    <div class="kb-login-card">
+        <div class="kb-login-brand">
+            <span class="kb-logo">KB</span>
+            <span class="kb-brand-text">IT Knowledge Base</span>
+        </div>
+        <h1 class="kb-login-title">Sign in</h1>
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <div class="alert alert-danger py-2">@Model.Error</div>
+        }
+        <form method="post">
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Username</label>
+                <input asp-for="Username" class="form-control" autofocus autocomplete="username" placeholder="firstname.lastname" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Password</label>
+                <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" />
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" asp-for="RememberMe" id="rememberMe" />
+                <label class="form-check-label" for="rememberMe">Keep me logged in</label>
+            </div>
+            <button type="submit" class="btn btn-kb w-100">Sign in</button>
+        </form>
+        <p class="kb-login-foot">IT Knowledge Base v@(version) · internal use only</p>
+    </div>
+</body>
+</html>

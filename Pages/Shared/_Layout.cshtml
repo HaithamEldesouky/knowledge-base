@@ -1,0 +1,188 @@
+@inject ITKnowledgeBase.Services.ApprovalService Approvals
+@inject ITKnowledgeBase.Services.HomePage Home
+@{
+    var path = (Context.Request.Path.Value ?? "/").ToLowerInvariant();
+    string Active(string seg) => path.StartsWith(seg) ? "active" : "";
+    var version = Config["AppInfo:Version"] ?? "1.0";
+    var IsApprover = CurrentUser.IsAuthenticated && await Approvals.IsApproverAsync();
+    var PendingApprovals = IsApprover ? await Approvals.PendingCountAsync() : 0;
+    // Where the logo goes: this user's home, the one rule sign-in and Access denied read too
+    // (Services/HomePage.cs). Null means they have nowhere yet, so the brand is plain text rather
+    // than a link into /AccessDenied.
+    var HomeUrl = await Home.HomeForAsync(CurrentUser);
+    // A paired newcomer without Read (ReadGate's exception, #295) still needs the Newcomer menu
+    // entry to reach their own checklist. That is exactly the home rule's third case, so read it
+    // off HomeUrl instead of asking the database a second time.
+    // This repo has no Razor-rendering test harness (no WebApplicationFactory/TestServer), so this
+    // block was checked manually/visually rather than with an automated test; the closest existing
+    // precedent for testing view behaviour is Tests/H01Tests.cs, which reads a .cshtml file's raw
+    // source and asserts against it rather than rendering the page.
+    var IsPairedNewcomer = HomeUrl == ITKnowledgeBase.Services.HomePage.NewcomerChecklist;
+    // Every header entry shows only when the Read gate (Services/ReadGate.cs) and the page's own
+    // check both let this user open it, so nothing in the header leads to Access denied (#341).
+    // The ☰ Menu shows only when it holds an entry: the content sections need Read, Newcomer opens
+    // for Read, a mentor or a paired newcomer, and My newcomers for a mentor or an admin (who holds Read).
+    var ShowMenu = CurrentUser.CanRead || CurrentUser.IsMentor || IsPairedNewcomer;
+    // The bell's "See all" and its links go to /Notifications and /n, which the gate opens to Read
+    // and to a mentor only.
+    var ShowBell = CurrentUser.CanRead || CurrentUser.IsMentor;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · IT Knowledge Base</title>
+    @* A saved choice from the 🌙/☀️ toggle wins; until there is one, follow the OS setting. *@
+    <script>(function(){var t=null;try{t=localStorage.getItem('kb-theme');}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);})();</script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/highlightjs/github-dark.min.css" />
+    <link rel="stylesheet" href="~/lib/quill/quill.snow.css" />
+    <link rel="stylesheet" href="~/lib/quill-table-better/quill-table-better.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ITKnowledgeBase.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <a href="#kb-main" class="kb-skip-link">Skip to main content</a>
+    <header class="kb-header">
+        <div class="container d-flex align-items-center gap-3">
+            @if (HomeUrl is null)
+            {
+                <span class="kb-brand">
+                    <span class="kb-logo">KB</span>
+                    <span class="kb-brand-text">IT Knowledge Base</span>
+                </span>
+            }
+            else
+            {
+                <a class="kb-brand" asp-page="@HomeUrl">
+                    <span class="kb-logo">KB</span>
+                    <span class="kb-brand-text">IT Knowledge Base</span>
+                </a>
+            }
+
+            @* /Search sits behind Read, so the box shows only to those who hold it. *@
+            @if (CurrentUser.CanRead)
+            {
+            <form class="kb-search" method="get" asp-page="/Search" autocomplete="off">
+                <div class="kb-search-wrap">
+                    <input type="search" name="q" id="kbSearchInput" class="form-control form-control-sm"
+                           placeholder="Search everything…" value="@(Context.Request.Query["q"])"
+                           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="kbSuggest" />
+                    <div class="kb-suggest" id="kbSuggest" role="listbox" hidden></div>
+                </div>
+            </form>
+            }
+
+            @if (ShowMenu)
+            {
+            <div class="dropdown kb-nav ms-auto">
+                <button class="kb-menu-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Sections menu">
+                    <span class="kb-menu-icon" aria-hidden="true">☰</span> Menu
+                </button>
+                <ul class="dropdown-menu">
+                    @if (CurrentUser.CanRead)
+                    {
+                        <li><a class="dropdown-item @Active("/solutions")" asp-page="/Solutions/Index">Solutions</a></li>
+                        <li><a class="dropdown-item @Active("/projects")" asp-page="/Projects/Index">Projects</a></li>
+                        <li><a class="dropdown-item @Active("/taskreports")" asp-page="/TaskReports/Index">Tasks and Reports</a></li>
+                    }
+                    @if (CurrentUser.CanRead || CurrentUser.IsMentor || IsPairedNewcomer)
+                    {
+                        <li><a class="dropdown-item @Active("/getstarted")" asp-page="/GetStarted/Index">Newcomer</a></li>
+                    }
+                    @if (CurrentUser.CanRead)
+                    {
+                        <li><a class="dropdown-item @Active("/requests")" asp-page="/Requests/Index">Queue</a></li>
+                        <li><a class="dropdown-item @Active("/scripts")" asp-page="/Scripts/Index">Scripts</a></li>
+                        <li><a class="dropdown-item @Active("/contacts")" asp-page="/Contacts/Index">Systems Owners</a></li>
+                    }
+                    @if (CurrentUser.IsMentor || CurrentUser.IsAdmin)
+                    {
+                        <li><a class="dropdown-item" asp-page="/GetStarted/Mentees">My newcomers</a></li>
+                    }
+                </ul>
+            </div>
+            }
+
+            <button type="button" id="kbThemeToggle" class="kb-icon-btn @(ShowMenu ? "" : "ms-auto")" title="Toggle dark mode" aria-label="Toggle dark mode">
+                <span class="kb-theme-light">🌙</span><span class="kb-theme-dark">☀️</span>
+            </button>
+
+            @if (CurrentUser.IsAuthenticated)
+            {
+                @if (ShowBell)
+                {
+                    @await Component.InvokeAsync("Notifications")
+                }
+                <div class="dropdown">
+                    <button class="kb-user dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="kb-user-dot editor"></span>@CurrentUser.Name
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        @if (CurrentUser.CanRead)
+                        {
+                            <li><a class="dropdown-item" asp-page="/Lists/Index">★ My lists</a></li>
+                        }
+                        <li><a class="dropdown-item" asp-page="/Account/Settings">⚙ Account &amp; settings</a></li>
+                        @* /Approvals and /Audit sit behind Read too: a Write-only user, or an
+                           Approver who has since lost Read, would only reach Access denied. *@
+                        @if (CurrentUser.CanRead)
+                        {
+                            @if (IsApprover)
+                            {
+                                <li>
+                                    <a class="dropdown-item" asp-page="/Approvals/Index">
+                                        ✓ Approvals
+                                        @if (PendingApprovals > 0)
+                                        {
+                                            <span class="kb-count-badge">@PendingApprovals</span>
+                                        }
+                                    </a>
+                                </li>
+                            }
+                            @if (CurrentUser.CanWrite)
+                            {
+                                <li><a class="dropdown-item" asp-page="/Audit/Index">🕒 Audit</a></li>
+                            }
+                        }
+                        @if (CurrentUser.IsAdmin)
+                        {
+                            <li><a class="dropdown-item" asp-page="/Activity/Index">📋 Activity log</a></li>
+                        }
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <form method="post" asp-page="/Account/Logout">
+                                <button type="submit" class="dropdown-item">⎋ Sign out</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            }
+        </div>
+    </header>
+
+    <main id="kb-main" role="main" class="container kb-main" tabindex="-1">
+        @if (TempData["Msg"] is string flashMsg) { <div class="alert alert-success">@flashMsg</div> }
+        @if (TempData["Err"] is string flashErr) { <div class="alert alert-danger">@flashErr</div> }
+        @RenderBody()
+    </main>
+
+    <footer class="kb-footer">
+        <div class="container d-flex align-items-center justify-content-center gap-2 flex-wrap">
+            <span>IT Knowledge Base <strong>v@(version)</strong></span>
+            <span class="kb-dot-sep">&middot;</span>
+            <span>internal use only</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/highlightjs/highlight.min.js"></script>
+    <script src="~/lib/highlightjs/powershell.min.js"></script>
+    <script src="~/lib/highlightjs/dos.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

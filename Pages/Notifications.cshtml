@@ -1,0 +1,37 @@
+@page
+@model ITKnowledgeBase.Pages.NotificationsModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Notifications</h1>
+        <p class="kb-sub">When someone @@mentions you in a note, when someone submits a change for you to approve, and when a change of yours is approved, rejected, replaced by someone else's newer change or closed because its item was deleted, it shows up here.</p>
+    </div>
+    <div class="kb-actions">
+        @if (Model.Items.Any(i => !i.IsRead))
+        {
+            <form method="post" asp-page-handler="ReadAll">
+                <button type="submit" class="btn btn-outline-secondary">Mark all read</button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="kb-empty">No notifications yet.</div>
+}
+else
+{
+    <div class="kb-notif-list">
+        @foreach (var n in Model.Items)
+        {
+            <a class="kb-notif-row @(n.IsRead ? "" : "unread")" href="/n/@n.Id">
+                <span class="kb-notif-text">@n.Text</span>
+                <span class="kb-notif-time">@n.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</span>
+            </a>
+        }
+    </div>
+}

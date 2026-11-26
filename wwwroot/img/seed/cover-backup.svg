@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150" width="360" height="150" role="img" aria-label="Backup">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#059669"/><stop offset="1" stop-color="#064E3B"/></linearGradient></defs>
+  <rect width="360" height="150" fill="url(#g)"/>
+  <circle cx="312" cy="26" r="66" fill="#FFFFFF" opacity="0.07"/>
+  <circle cx="44" cy="140" r="52" fill="#FFFFFF" opacity="0.06"/>
+  <text x="300" y="118" font-family="Segoe UI, Arial, sans-serif" font-size="150" font-weight="800" fill="#FFFFFF" opacity="0.10" text-anchor="middle">B</text>
+  <text x="26" y="88" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">Backup</text>
+  <rect x="27" y="99" width="46" height="5" rx="2.5" fill="#FFFFFF" opacity="0.7"/>
+</svg>

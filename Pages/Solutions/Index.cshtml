@@ -1,0 +1,101 @@
+@page
+@model ITKnowledgeBase.Pages.Solutions.IndexModel
+@{
+    ViewData["Title"] = "Solutions";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>Solutions</h1>
+        <p class="kb-sub">Documented fixes for recurring issues.</p>
+    </div>
+    <div class="kb-actions">
+        @if (CurrentUser.CanWrite)
+        {
+            <a class="btn btn-kb" asp-page="Create">+ New solution</a>
+        }
+    </div>
+</div>
+
+<form method="get" class="kb-toolbar">
+    <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="Search solutions…" />
+    @if (!string.IsNullOrWhiteSpace(Model.Tag))
+    {
+        <input type="hidden" name="tag" value="@Model.Tag" />
+    }
+    <select name="category" class="form-select" onchange="this.form.submit()">
+        <option value="">All categories</option>
+        @foreach (var c in Model.Categories)
+        {
+            <option value="@c" selected="@(c == Model.Category)">@c</option>
+        }
+    </select>
+    <select name="sort" class="form-select" style="max-width:200px" onchange="this.form.submit()">
+        <option value="common" selected="@(Model.Sort == "common")">Sort: Most common</option>
+        <option value="updated" selected="@(Model.Sort == "updated")">Sort: Recently updated</option>
+        <option value="title" selected="@(Model.Sort == "title")">Sort: Title (A–Z)</option>
+        <option value="views" selected="@(Model.Sort == "views")">Sort: Most viewed</option>
+        <option value="category" selected="@(Model.Sort == "category")">Sort: Category</option>
+    </select>
+    <button class="btn btn-outline-secondary" type="submit">Search</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Q) || !string.IsNullOrWhiteSpace(Model.Category) || !string.IsNullOrWhiteSpace(Model.Tag))
+    {
+        <a class="btn btn-link" asp-page="Index">Clear</a>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Tag))
+    {
+        <span class="ms-1">Tag: <span class="kb-chip active">@Model.Tag</span></span>
+    }
+    <span class="kb-spacer"></span>
+    <div class="kb-viewtoggle" data-scope="solutions" data-target="solutionsGrid">
+        <button type="button" data-view="grid" title="Grid view">▦</button>
+        <button type="button" data-view="list" title="List view">☰</button>
+    </div>
+</form>
+
+@if (!Model.Solutions.Any())
+{
+    <div class="kb-empty">
+        <p class="mb-2">No solutions found.</p>
+        <a class="btn btn-kb" asp-page="Create">Add a solution</a>
+    </div>
+}
+else
+{
+    <div class="kb-grid" id="solutionsGrid">
+        @foreach (var s in Model.Solutions)
+        {
+            <a class="kb-card" asp-page="Details" asp-route-id="@s.Id"
+               data-card-type="Solution" data-card-id="@s.Id">
+                <div class="kb-card-media">
+                    @if (!string.IsNullOrEmpty(s.ThumbnailUrl))
+                    {
+                        <img src="@s.ThumbnailUrl" alt="@s.Title" />
+                    }
+                    else
+                    {
+                        <span class="kb-initial">@(s.Category.Length > 0 ? s.Category[0].ToString().ToUpper() : "?")</span>
+                    }
+                    @if (CurrentUser.CanWrite)
+                    {
+                        <button type="button" class="kb-photo-edit" data-owner-type="Solution" data-owner-id="@s.Id">✎ Photo</button>
+                    }
+                </div>
+                <div class="kb-card-body">
+                    <div class="mb-2"><span class="kb-tag">@s.Category</span></div>
+                    @if (Model.PendingIds.Contains(s.Id))
+                    {
+                        <span class="kb-pending-badge" title="A change to this item is waiting for an admin to approve it">Pending approval</span>
+                    }
+                    <h3 class="kb-card-title">@s.Title</h3>
+                    <p class="kb-card-desc">@s.Summary</p>
+                    @if (CurrentUser.CanWrite)
+                    {
+                        <button type="button" class="kb-card-edit" title="Edit title and description">✎ Edit</button>
+                    }
+                    <div class="kb-card-meta">Updated @s.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy")</div>
+                </div>
+            </a>
+        }
+    </div>
+}

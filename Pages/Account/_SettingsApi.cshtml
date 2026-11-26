@@ -1,0 +1,92 @@
+@model ITKnowledgeBase.Pages.Account.SettingsModel
+
+<div class="kb-detail-card">
+    <h2 class="h5 mb-2">API access</h2>
+    <p class="text-muted mb-2" style="font-size:.9rem;">A JSON API under <code>/api/v1</code> for other internal tools. Callers send a key in the <code>X-Api-Key</code> header. Treat keys like passwords. Only a hash of each key is stored, so a key is shown once, when it is created.</p>
+    @if (Model.Config.ApiEnabled)
+    {
+        <div class="mb-3">
+            <span class="kb-tag">Enabled</span>
+            <span class="kb-tag @(Model.Config.ApiWriteEnabled ? "accent" : "")">@(Model.Config.ApiWriteEnabled ? "Read & write" : "Read-only")</span>
+        </div>
+        <label class="form-label fw-semibold">Access mode</label>
+        <form method="post" asp-page-handler="SaveApiMode" class="mb-3">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="apiWrite" value="false" id="apiRO" checked="@(!Model.Config.ApiWriteEnabled)" />
+                <label class="form-check-label" for="apiRO"><strong>Read-only</strong> — tools can read the KB (GET only).</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="apiWrite" value="true" id="apiRW" checked="@(Model.Config.ApiWriteEnabled)" />
+                <label class="form-check-label" for="apiRW"><strong>Read &amp; write</strong> — tools can also create, edit and delete content.</label>
+            </div>
+            <button type="submit" class="btn btn-sm btn-outline-secondary mt-2">Save mode</button>
+            @if (Model.Config.ApiWriteEnabled)
+            {
+                <div class="text-danger mt-2" style="font-size:.82rem;">⚠ Anyone holding a key can change or delete content. Use read &amp; write only for trusted internal tools. All writes are logged to the Activity log.</div>
+            }
+        </form>
+    }
+
+    @if (TempData["NewApiKey"] is string newKey)
+    {
+        <div class="alert alert-success">
+            <div class="fw-semibold mb-1">New key — copy it now, it won't be shown again:</div>
+            <div class="input-group">
+                <input type="text" class="form-control" id="apiKeyField" value="@newKey" readonly />
+                <button type="button" class="btn btn-outline-secondary" id="copyApiKey">Copy</button>
+            </div>
+        </div>
+    }
+
+    <form method="post" asp-page-handler="CreateApiKey" class="row g-2 align-items-end mb-3">
+        <div class="col-sm-7">
+            <label class="form-label fw-semibold">New API key</label>
+            <input name="NewApiKeyName" class="form-control" placeholder="Name it — e.g. Reporting bot, Intranet widget" />
+        </div>
+        <div class="col-sm-5 d-grid">
+            <button type="submit" class="btn btn-kb">Create key@(Model.Config.ApiEnabled ? "" : " & enable API")</button>
+        </div>
+    </form>
+
+    @{ var activeKeys = Model.ApiKeys.Where(k => !k.Revoked).ToList(); }
+    @if (activeKeys.Any())
+    {
+        <div class="kb-table-wrap mb-3">
+            <table class="table kb-table align-middle mb-0">
+                <thead><tr><th>Key name</th><th>Created</th><th>Last used</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                    @foreach (var k in activeKeys)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@k.Name</td>
+                            <td>@k.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                            <td>@(k.LastUsedAt is null ? "never" : k.LastUsedAt.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm"))</td>
+                            <td class="text-end">
+                                <form method="post" asp-page-handler="RevokeApiKey" asp-route-id="@k.Id" class="d-inline"
+                                      onsubmit="return confirm('Revoke key &quot;@k.Name&quot;? Tools using it stop working immediately.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else if (Model.Config.ApiEnabled)
+    {
+        <p class="text-muted">No active keys — create one above so tools can authenticate.</p>
+    }
+
+    @if (Model.Config.ApiEnabled)
+    {
+        <details class="mt-2">
+            <summary class="text-muted" style="font-size:.82rem; cursor:pointer;">Usage &amp; endpoints</summary>
+            <pre class="mb-1 mt-2" style="font-size:.8rem;white-space:pre-wrap;"><code>curl -H "X-Api-Key: KEY" http://HOST/api/v1/solutions</code></pre>
+            <p class="text-muted mb-0" style="font-size:.8rem;">Endpoints: <code>/projects</code>, <code>/solutions</code>, <code>/scripts</code>, <code>/taskreports</code>, <code>/system-owners</code>, <code>/search?q=</code> (and <code>/{id}</code>). Reads never return drafts; writes need read &amp; write mode. Rate limit: 120/min per key.</p>
+        </details>
+        <form method="post" asp-page-handler="DisableApi" class="mt-2">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Disable API</button>
+        </form>
+    }
+</div>

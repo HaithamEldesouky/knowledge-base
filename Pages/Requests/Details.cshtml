@@ -1,0 +1,83 @@
+@page "{id:int}"
+@model ITKnowledgeBase.Pages.Requests.DetailsModel
+@{
+    ViewData["Title"] = Model.QueueItem.Title;
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Index" class="text-decoration-none">&larr; Queue</a></p>
+        <div class="kb-row-head">
+            <span class="kb-tag">@Model.QueueItem.Category</span>
+            <h1 class="mb-0">@Model.QueueItem.Title</h1>
+            @if (!Model.QueueItem.IsPublished) { <span class="kb-draft-badge">Draft</span> }
+            @if (Model.HasPendingChange) { <span class="kb-pending-badge" title="A change to this item is waiting for an admin to approve it">Pending approval</span> }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.QueueItem.Summary))
+        {
+            <p class="kb-sub mt-2">@Model.QueueItem.Summary</p>
+        }
+        <partial name="_TagChips" model='new ITKnowledgeBase.Models.TagChips(Model.QueueItem.Tags, "/Requests/Index")' />
+    </div>
+    <div class="kb-actions">
+        <partial name="_FavoriteButton" model='new ITKnowledgeBase.Models.FavoriteButton("Request", Model.QueueItem.Id, Model.IsFavorite)' />
+        <partial name="_AddToList" model='new ITKnowledgeBase.Models.AddToListPanel("Request", Model.QueueItem.Id)' />
+        <a class="btn btn-outline-secondary" asp-page="/History/Index" asp-route-type="Request" asp-route-id="@Model.QueueItem.Id">History</a>
+        @if (Model.CanEdit)
+        {
+            <a class="btn btn-outline-secondary" asp-page="Edit" asp-route-id="@Model.QueueItem.Id">Edit</a>
+        }
+    </div>
+</div>
+
+@* Handling and the template are not repeated here: the body says who approves it and under which
+   template, and Handling stays the one line on the Queue card. *@
+<partial name="_VersionSwitcher" model='new ITKnowledgeBase.Models.VersionSwitcher("Request", Model.QueueItem.Id, Model.Versions, Model.ShownVersion, CurrentUser.CanWrite)' />
+
+@{ var tabs = ITKnowledgeBase.Services.ContentTabs.Split(Model.QueueItem.ContentHtml); }
+@if (tabs.Count > 0)
+{
+    @* A long body written in Heading 2 sections reads as tabs, one per section. *@
+    <div class="kb-detail-card kb-section-tabs">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            @for (var i = 0; i < tabs.Count; i++)
+            {
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(i == 0 ? "active" : "")" data-bs-toggle="tab" data-bs-target="#qtab-@(i)" type="button" role="tab">@tabs[i].Title</button>
+                </li>
+            }
+        </ul>
+        <div class="tab-content">
+            @for (var i = 0; i < tabs.Count; i++)
+            {
+                <div class="tab-pane fade @(i == 0 ? "show active" : "") kb-content" id="qtab-@(i)" role="tabpanel">
+                    @Html.Raw(tabs[i].Html)
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+<div class="kb-detail-card kb-content">
+    @if (!string.IsNullOrWhiteSpace(Model.QueueItem.ContentHtml))
+    {
+        @Html.Raw(Model.QueueItem.ContentHtml)
+    }
+    else
+    {
+        <p class="text-muted">No details yet.</p>
+    }
+</div>
+}
+
+<partial name="_Attachments" model='new ITKnowledgeBase.Models.AttachmentPanel("Request", Model.QueueItem.Id, Model.Attachments, Model.CanEdit)' />
+
+<partial name="_RelatedItems" model='new ITKnowledgeBase.Models.RelatedPanel("Request", Model.QueueItem.Id, Model.CanEdit)' />
+
+<partial name="_Comments" model='new ITKnowledgeBase.Models.CommentPanel("Request", Model.QueueItem.Id, Model.Comments, CurrentUser.Name, CurrentUser.IsAdmin)' />
+
+@* Authorship lives in the version line above — this is just the counter. *@
+<p class="text-muted mt-4" style="font-size:.82rem;">
+    @Model.QueueItem.ViewCount view(s)
+</p>

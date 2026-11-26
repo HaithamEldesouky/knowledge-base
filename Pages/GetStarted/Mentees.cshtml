@@ -1,0 +1,63 @@
+@page
+@model ITKnowledgeBase.Pages.GetStarted.MenteesModel
+@{
+    ViewData["Title"] = "My newcomers";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>My newcomers</h1>
+        <p class="kb-sub">Roadmap progress of the newcomers assigned to you. Open a name to see and tick their steps; confirm the handover once they reach 100%.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" asp-page="Index">Newcomer roadmap</a>
+</div>
+
+@if (Model.Mentees.Count == 0)
+{
+    <div class="kb-empty">No newcomers are assigned to you yet. An admin pairs newcomers with mentors on Account &amp; settings.</div>
+}
+else
+{
+    <div class="kb-detail-card">
+        <div class="table-responsive">
+            <table class="kb-history">
+                <thead>
+                    <tr><th>Newcomer</th><th>Mentor</th><th style="min-width:180px">Progress</th><th>Overdue</th><th>Handover</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model.Mentees)
+                    {
+                        <tr>
+                            <td><a asp-page="Index" asp-route-newcomer="@m.Assignment.NewcomerUsername">@m.NewcomerName</a></td>
+                            <td>@m.MentorName</td>
+                            <td>
+                                <div class="progress" role="progressbar" aria-valuenow="@m.Percent" aria-valuemin="0" aria-valuemax="100" style="height:10px;">
+                                    <div class="progress-bar @(m.AllDone ? "bg-success" : "")" style="width:@(m.Percent)%"></div>
+                                </div>
+                                <small class="text-muted">@m.Done of @m.Total · @(m.Percent)%</small>
+                            </td>
+                            <td>@if (m.Overdue > 0) { <span class="kb-overdue">@m.Overdue</span> } else { <span class="text-muted">—</span> }</td>
+                            <td>
+                                @if (m.Assignment.HandoverConfirmedAt is { } confirmed)
+                                {
+                                    <span class="text-success">✓ Confirmed @confirmed.ToLocalTime().ToString("dd MMM yyyy")</span>
+                                }
+                                else if (m.AllDone)
+                                {
+                                    <form method="post" asp-page-handler="Confirm" class="d-inline">
+                                        <input type="hidden" name="id" value="@m.Assignment.Id" />
+                                        <button type="submit" class="btn btn-sm btn-kb">Confirm handover</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">In progress</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

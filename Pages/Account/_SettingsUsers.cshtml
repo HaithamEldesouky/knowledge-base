@@ -1,0 +1,100 @@
+@model ITKnowledgeBase.Pages.Account.SettingsModel
+
+<div class="kb-detail-card">
+    <h2 class="h5 mb-3">Users &amp; capabilities</h2>
+    <p class="kb-sub mb-3">
+        Tick what each person may do. <strong>Admin</strong> holds every capability and is the only
+        role that can approve others' changes and manage users and settings. <strong>Mentor</strong>
+        covers newcomer duties only — it grants nothing on the knowledge base itself.
+        Rights changes end the person's open sessions immediately. An email address is where approval
+        mail reaches someone; without one they get the in-app bell only.
+    </p>
+    <div class="table-responsive">
+        <table class="kb-history kb-caps mb-3">
+            <thead>
+                <tr>
+                    <th>Name</th><th>Username</th><th>Email</th>
+                    <th class="text-center">Admin</th><th class="text-center">Read</th>
+                    <th class="text-center">Write</th><th class="text-center">Delete</th>
+                    <th class="text-center">Mentor</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    var isAdmin = u.Role == "Admin";
+                    // An admin's stored flags are all true (Admin grants everything), so when Admin is
+                    // unticked the row falls back to Read only; anyone else keeps their own grants.
+                    var ownRead = u.CanRead;
+                    var ownWrite = !isAdmin && u.CanWrite;
+                    var ownDelete = !isAdmin && u.CanDelete;
+                    var ownMentor = !isAdmin && u.IsMentor;
+                    <tr>
+                        <td>@u.DisplayName</td>
+                        <td>@u.Username</td>
+                        <td><input form="caps-@u.Username" class="form-control form-control-sm" type="email" name="email" value="@u.Email" placeholder="none" aria-label="Email for @u.Username" /></td>
+                        <td class="text-center"><input form="caps-@u.Username" class="form-check-input kb-cap-admin" type="checkbox" name="isAdmin" value="true" checked="@isAdmin" aria-label="Admin" /></td>
+                        <td class="text-center"><input form="caps-@u.Username" class="form-check-input kb-cap" type="checkbox" name="canRead" value="true" checked="@u.CanRead" data-own="@(ownRead ? "1" : "0")" aria-label="Read" /></td>
+                        <td class="text-center"><input form="caps-@u.Username" class="form-check-input kb-cap" type="checkbox" name="canWrite" value="true" checked="@u.CanWrite" data-own="@(ownWrite ? "1" : "0")" aria-label="Write" /></td>
+                        <td class="text-center"><input form="caps-@u.Username" class="form-check-input kb-cap" type="checkbox" name="canDelete" value="true" checked="@u.CanDelete" data-own="@(ownDelete ? "1" : "0")" aria-label="Delete" /></td>
+                        <td class="text-center"><input form="caps-@u.Username" class="form-check-input kb-cap" type="checkbox" name="isMentor" value="true" checked="@u.IsMentor" data-own="@(ownMentor ? "1" : "0")" aria-label="Mentor" /></td>
+                        <td class="text-end" style="white-space:nowrap">
+                            <form method="post" asp-page-handler="SetCapabilities" id="caps-@u.Username" class="kb-cap-form d-inline">
+                                <input type="hidden" name="username" value="@u.Username" />
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">Save</button>
+                            </form>
+                            <form method="post" asp-page-handler="ResetPassword" class="d-inline"
+                                  onsubmit="return confirm('Reset @u.Username to the temporary password?');">
+                                <input type="hidden" name="username" value="@u.Username" />
+                                <button class="btn btn-sm btn-outline-secondary" type="submit" title="Reset password">Reset pw</button>
+                            </form>
+                            @if (u.Username != Model.CurrentUsername)
+                            {
+                                <form method="post" asp-page-handler="DeleteUser" class="d-inline"
+                                      onsubmit="return confirm('Delete user @u.Username? Everything they wrote stays, with their name on it — only their sign-in, lists, notifications and roadmap progress go.');">
+                                    <input type="hidden" name="username" value="@u.Username" />
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h3 class="h6 mb-2">Add user</h3>
+    <form method="post" asp-page-handler="AddUser">
+        <div class="row g-2 align-items-center">
+            <div class="col-sm-6"><input name="NewUsername" class="form-control" placeholder="username (e.g. john.doe)" /></div>
+            <div class="col-sm-6"><input name="NewDisplayName" class="form-control" placeholder="Display name" /></div>
+            <div class="col-sm-6"><input name="NewEmail" type="email" class="form-control" placeholder="Email (optional)" /></div>
+            <div class="col-sm-8 d-flex flex-wrap gap-3 py-1">
+                <div class="form-check m-0"><input class="form-check-input kb-cap-admin" type="checkbox" name="NewIsAdmin" value="true" id="new-admin" /><label class="form-check-label" for="new-admin">Admin</label></div>
+                <div class="form-check m-0"><input class="form-check-input kb-cap" type="checkbox" name="NewCanRead" value="true" id="new-read" checked /><label class="form-check-label" for="new-read">Read</label></div>
+                <div class="form-check m-0"><input class="form-check-input kb-cap" type="checkbox" name="NewCanWrite" value="true" id="new-write" checked /><label class="form-check-label" for="new-write">Write</label></div>
+                <div class="form-check m-0"><input class="form-check-input kb-cap" type="checkbox" name="NewCanDelete" value="true" id="new-delete" /><label class="form-check-label" for="new-delete">Delete</label></div>
+                <div class="form-check m-0"><input class="form-check-input kb-cap" type="checkbox" name="NewIsMentor" value="true" id="new-mentor" /><label class="form-check-label" for="new-mentor">Mentor</label></div>
+            </div>
+            <div class="col-sm-4"><input name="NewTempPassword" class="form-control" placeholder="Temp password (blank = default)" /></div>
+            <div class="col-sm-3 d-grid"><button type="submit" class="btn btn-kb">Add</button></div>
+        </div>
+        <div class="form-text">New users start with a temporary password and must change it on first sign-in.</div>
+    </form>
+</div>
+
+<script>
+    // Unticking Admin re-enables the other boxes and resets them to the person's own grants
+    // (data-own). Deferred so it runs after the generic lock/restore handler in site.js.
+    document.querySelectorAll('tr .kb-cap-admin').forEach(function (adminBox) {
+        adminBox.addEventListener('change', function () {
+            if (adminBox.checked) return;
+            setTimeout(function () {
+                adminBox.closest('tr').querySelectorAll('.kb-cap[data-own]').forEach(function (c) {
+                    c.disabled = false;
+                    c.checked = c.dataset.own === '1';
+                });
+            }, 0);
+        });
+    });
+</script>

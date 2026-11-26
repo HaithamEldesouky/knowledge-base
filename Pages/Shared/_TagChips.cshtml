@@ -1,0 +1,13 @@
+@model ITKnowledgeBase.Models.TagChips
+@{
+    var tags = ITKnowledgeBase.Services.TagUtil.Split(Model.Tags);
+}
+@if (tags.Length > 0)
+{
+    <div class="kb-tags">
+        @foreach (var t in tags)
+        {
+            <a class="kb-chip" asp-page="@Model.IndexPage" asp-route-tag="@t">@t</a>
+        }
+    </div>
+}

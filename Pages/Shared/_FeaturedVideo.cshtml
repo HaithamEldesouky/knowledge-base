@@ -1,0 +1,42 @@
+@model ITKnowledgeBase.Models.IFeaturedVideo
+@using ITKnowledgeBase.Services
+@* The featured video at the top of a Project or Newcomer step page, with its transcript under it.
+   An upload plays inline (captions as a track); an external link (Stream, SharePoint, YouTube)
+   is a "Watch video" card, since those hosts don't serve a file a <video> element can play. *@
+@if (!string.IsNullOrWhiteSpace(Model.VideoUrl))
+{
+    var duration = FeaturedVideoService.FormatDuration(Model.VideoDurationSeconds);
+    <section class="kb-featured-video" aria-label="Featured video">
+        @if (FeaturedVideoService.IsUploaded(Model.VideoUrl))
+        {
+            @* #t=0.1 asks the browser to decode a frame a tenth of a second in, so the player
+               shows the video's opening rather than a black rectangle until somebody presses play.
+               A poster image would need a file to store and keep in step; this needs neither. *@
+            <video controls preload="metadata" playsinline src="@(Model.VideoUrl)#t=0.1">
+                @if (!string.IsNullOrWhiteSpace(Model.VideoCaptionsUrl))
+                {
+                    <track kind="captions" srclang="en" label="English" src="@Model.VideoCaptionsUrl" default />
+                }
+                Your browser can't play this video. <a href="@Model.VideoUrl">Download it</a> instead.
+            </video>
+        }
+        else
+        {
+            var host = Uri.TryCreate(Model.VideoUrl, UriKind.Absolute, out var u) ? u.Host : Model.VideoUrl;
+            <a class="kb-video-link" href="@Model.VideoUrl" target="_blank" rel="noopener noreferrer">
+                <span class="kb-video-link-play" aria-hidden="true">▶</span>
+                <span>
+                    <strong>Watch video</strong>@if (duration is not null) { <text> · @duration</text> }
+                    <span class="kb-video-link-host">Opens on @host</span>
+                </span>
+            </a>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.VideoTranscript))
+        {
+            <details class="kb-transcript">
+                <summary>Transcript</summary>
+                <p>@Model.VideoTranscript</p>
+            </details>
+        }
+    </section>
+}

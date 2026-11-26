@@ -1,0 +1,106 @@
+@model ITKnowledgeBase.Models.Project
+@{
+    var users = ViewData["Users"] as IEnumerable<ITKnowledgeBase.Models.AppUser> ?? Enumerable.Empty<ITKnowledgeBase.Models.AppUser>();
+    var canManage = ViewData["CanManage"] as bool? ?? false;
+    var selectedEditors = ViewData["SelectedEditors"] as IEnumerable<string> ?? Enumerable.Empty<string>();
+    string OwnerName(string? uname) => users.FirstOrDefault(u => u.Username == uname)?.DisplayName ?? uname ?? "—";
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<partial name="_RequiredLegend" />
+<input type="hidden" asp-for="ThumbnailUrl" />
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label fw-semibold"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Summary" class="form-label fw-semibold"></label>
+    <textarea asp-for="Summary" class="form-control" rows="2" placeholder="One line shown on the project card"></textarea>
+    <span asp-validation-for="Summary" class="text-danger"></span>
+</div>
+
+@if (canManage)
+{
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            @await Html.PartialAsync("_OwnerSelect", new ITKnowledgeBase.Models.OwnerPicker("Project.OwnerUsername", "Project owner", Model.OwnerUsername, users,
+                "The owner can always edit, and manages the editor list. With N/A any editor may edit."))
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label fw-semibold">Who else can edit this project</label>
+            <select name="SelectedEditors" class="form-select" multiple size="5">
+                @foreach (var u in users)
+                {
+                    <option value="@u.Username" selected="@(selectedEditors.Contains(u.Username))">@u.DisplayName</option>
+                }
+            </select>
+            <div class="form-text">Ctrl / Cmd-click to select several. Admins can always edit.</div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label fw-semibold">Project owner</label>
+        <input class="form-control" value="@OwnerName(Model.OwnerUsername)" readonly />
+        @if (ViewData["ApprovalEdit"] is true)
+        {
+            <div class="form-text">Kept as submitted; the owner and the editor list can't be changed while approving.</div>
+        }
+        else
+        {
+            <div class="form-text">You're an allowed editor. Only the owner or an admin can change the owner or the editor list.</div>
+        }
+    </div>
+}
+
+<div class="mb-3">
+    <label asp-for="Tags" class="form-label fw-semibold"></label>
+    <input asp-for="Tags" class="form-control" placeholder="comma, separated, tags" />
+    <div class="form-text">Optional. Comma-separated (e.g. <em>virtualization, hyper-v, cluster</em>).</div>
+</div>
+
+<div class="mb-4">
+    <label class="form-label fw-semibold">Thumbnail image</label>
+    @if (!string.IsNullOrEmpty(Model.ThumbnailUrl))
+    {
+        <div class="mb-2"><img src="@Model.ThumbnailUrl" alt="current thumbnail" style="height:90px;border-radius:8px;" /></div>
+    }
+    @if (ViewData["ApprovalEdit"] is true)
+    {
+        <div class="form-text">Kept as submitted; the thumbnail can't be changed while approving.</div>
+    }
+    else
+    {
+        <input type="file" name="Thumbnail" accept="image/*" class="form-control" />
+        <div class="form-text">Optional. Leave empty to keep the current image (or a letter placeholder).</div>
+    }
+</div>
+
+@if (ViewData["ApprovalEdit"] is not true)
+{
+    <partial name="_FeaturedVideoEditor" model="Model" view-data="ViewData" />
+}
+
+<div class="mb-4">
+    @await Html.PartialAsync("_RichEditor", new ITKnowledgeBase.Models.EditorField("editorUse", "Project.HowToUseHtml", Model.HowToUseHtml, "How to use", true))
+    <span asp-validation-for="HowToUseHtml" class="text-danger"></span>
+</div>
+
+<div class="mb-4">
+    @await Html.PartialAsync("_RichEditor", new ITKnowledgeBase.Models.EditorField("editorBuild", "Project.BuildDocsHtml", Model.BuildDocsHtml, "Build & setup documentation"))
+</div>
+
+@if (ViewData["ApprovalEdit"] is not true)
+{
+<div class="mb-3 kb-publish-toggle">
+    <div class="form-check">
+        <input asp-for="IsPublished" class="form-check-input" />
+        <label class="form-check-label" asp-for="IsPublished">Published</label>
+    </div>
+    <div class="form-text">Uncheck to save as a <strong>draft</strong> — only editors see drafts until you publish.</div>
+</div>
+}

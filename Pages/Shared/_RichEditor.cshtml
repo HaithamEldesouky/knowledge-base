@@ -1,0 +1,13 @@
+@model ITKnowledgeBase.Models.EditorField
+@{
+    var editorId = Model.FieldId;
+    var hiddenId = editorId + "_input";
+}
+@if (!string.IsNullOrEmpty(Model.Label))
+{
+    <label class="form-label fw-semibold">@Model.Label@if (Model.Required) { <span class="kb-required" title="Required" aria-hidden="true"> *</span> }</label>
+}
+<div class="kb-editor-wrap">
+    <div id="@editorId" class="kb-editor">@Html.Raw(Model.Html)</div>
+</div>
+<textarea id="@hiddenId" name="@Model.InputName" class="d-none">@Model.Html</textarea>

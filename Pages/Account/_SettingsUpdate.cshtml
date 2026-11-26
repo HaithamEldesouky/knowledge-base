@@ -1,0 +1,41 @@
+@model ITKnowledgeBase.Pages.Account.SettingsModel
+@inject IConfiguration Configuration
+@* Admins only (Settings.cshtml). Everything live comes from /api/update/status via js/settings-update.js;
+   the server half is deploy\update-helper.ps1 (see deploy/README.md). *@
+
+<div class="kb-detail-card" id="updCard">
+    <h2 class="h5 mb-2">Update</h2>
+    <p class="text-muted mb-2">
+        Installed version <strong id="updInstalled">@Configuration["AppInfo:Version"]</strong>.
+        A backup is taken before every update, and if the site doesn't come back the previous version is put back automatically.
+    </p>
+
+    <div id="updHelper" class="alert alert-warning py-2 px-3 d-none" style="font-size:.9rem;">
+        The server's update helper isn't set up yet. On the server, run <code>deploy\update.ps1 -Reinstall</code> once as Administrator.
+    </div>
+    <div id="updLast" class="mb-2 d-none" style="font-size:.9rem;"></div>
+    <div id="updStaged" class="alert alert-info py-2 px-3 d-none" style="font-size:.9rem;"></div>
+
+    <div class="d-flex gap-2 flex-wrap align-items-center" id="updActions">
+        <div class="dropdown">
+            <button type="button" id="updBtn" class="btn btn-kb dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">⬆ Update</button>
+            <ul class="dropdown-menu">
+                <li><button type="button" class="dropdown-item" id="updUpload">Upload local file…</button></li>
+                <li><button type="button" class="dropdown-item" id="updFromGitHub">From GitHub…</button></li>
+            </ul>
+        </div>
+        <button type="button" id="updRollback" class="btn btn-outline-secondary d-none"></button>
+        <input type="file" id="updFile" accept=".zip" class="d-none" />
+    </div>
+
+    <div id="updGitHub" class="mt-3 d-none">
+        <label class="form-label fw-semibold" for="updToken">GitHub token</label>
+        <div class="input-group">
+            <input type="password" id="updToken" class="form-control" autocomplete="off" spellcheck="false" placeholder="github_pat_…" />
+            <button type="button" id="updReleases" class="btn btn-outline-secondary">Show releases</button>
+        </div>
+        <div class="form-text">Used once for this download and not saved. A fine-grained token with read-only <em>Contents</em> access to this repository is enough.</div>
+        <div id="updReleaseList" class="list-group mt-2"></div>
+    </div>
+    @* Progress of a running job is shown in the kbProgress window (js/progress-dialog.js). *@
+</div>

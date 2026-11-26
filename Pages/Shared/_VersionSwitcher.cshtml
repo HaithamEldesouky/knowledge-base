@@ -1,0 +1,52 @@
+@model ITKnowledgeBase.Models.VersionSwitcher
+@using ITKnowledgeBase.Services
+@* Version-switch buttons above a content item's details: view any past version read-only. *@
+@{
+    var url = ContentTypes.DetailsUrl(Model.ItemType, Model.ItemId);
+    var shown = Model.Shown;
+}
+<div class="kb-versions @(shown.IsCurrent ? "" : "kb-versions-past")">
+    @if (Model.Versions.Count > 1)
+    {
+        <div class="kb-version-buttons" role="group" aria-label="Versions">
+            @foreach (var v in Model.Versions)
+            {
+                var href = v.IsCurrent ? url : $"{url}?version={v.RevisionId}";
+                var tip = $"{(v.Number == 1 ? "made by" : "last edited by")} {v.SavedBy ?? "unknown"} · {v.SavedAt.ToLocalTime():dd MMM yyyy HH:mm}";
+                <a class="btn btn-sm @(v.Number == shown.Number ? "btn-kb" : "btn-outline-secondary")" href="@href" title="@tip">v@(v.Number)@(v.IsCurrent ? " · current" : "")</a>
+            }
+        </div>
+    }
+    <p class="kb-version-meta mb-0">
+        @if (!shown.IsCurrent)
+        {
+            <strong>Viewing v@(shown.Number), read-only.</strong>
+        }
+        @* v1 was written, every version after it was an edit — name the act, not just the person. *@
+        @if (shown.Number == 1)
+        {
+            <text>v1 made by @(shown.SavedBy ?? "unknown") · @shown.SavedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</text>
+        }
+        else
+        {
+            <text>Last edited by @(shown.SavedBy ?? "unknown") · @shown.SavedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm") · </text>
+            <partial name="_VersionChanges" model="shown" />
+        }
+    </p>
+    @if (!shown.IsCurrent)
+    {
+        <div class="kb-version-actions">
+            <a class="btn btn-sm btn-outline-secondary" href="@url">Back to current</a>
+            @if (Model.CanRestore)
+            {
+                <form method="post" asp-page="/History/Index" asp-page-handler="Restore" class="d-inline"
+                      onsubmit="return confirm('Restore this version? The current version will be saved to history first.');">
+                    <input type="hidden" name="type" value="@Model.ItemType" />
+                    <input type="hidden" name="id" value="@Model.ItemId" />
+                    <input type="hidden" name="revisionId" value="@shown.RevisionId" />
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Restore this version</button>
+                </form>
+            }
+        </div>
+    }
+</div>

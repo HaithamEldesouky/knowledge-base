@@ -1,0 +1,99 @@
+@page "{id:int}"
+@model ITKnowledgeBase.Pages.Solutions.DetailsModel
+@{
+    ViewData["Title"] = Model.Solution.Title;
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Index" class="text-decoration-none">&larr; Solutions</a></p>
+        <div class="kb-row-head">
+            <span class="kb-tag">@Model.Solution.Category</span>
+            <h1 class="mb-0">@Model.Solution.Title</h1>
+            @if (!Model.Solution.IsPublished) { <span class="kb-draft-badge">Draft</span> }
+            @if (Model.HasPendingChange) { <span class="kb-pending-badge" title="A change to this item is waiting for an admin to approve it">Pending approval</span> }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Solution.Summary))
+        {
+            <p class="kb-sub mt-2">@Model.Solution.Summary</p>
+        }
+        <partial name="_TagChips" model='new ITKnowledgeBase.Models.TagChips(Model.Solution.Tags, "/Solutions/Index")' />
+    </div>
+    <div class="kb-actions">
+        <partial name="_FavoriteButton" model='new ITKnowledgeBase.Models.FavoriteButton("Solution", Model.Solution.Id, Model.IsFavorite)' />
+        <partial name="_AddToList" model='new ITKnowledgeBase.Models.AddToListPanel("Solution", Model.Solution.Id)' />
+        <button type="button" id="copyStepsBtn" class="btn btn-outline-secondary">Copy steps</button>
+        <a class="btn btn-outline-secondary" asp-page="/History/Index" asp-route-type="Solution" asp-route-id="@Model.Solution.Id">History</a>
+        <a class="btn btn-outline-secondary" href="/export/Solution/@Model.Solution.Id" title="Download as a Word file plus its media (a zip)">Export</a>
+        @if (Model.CanEdit)
+        {
+            <a class="btn btn-outline-secondary" asp-page="Edit" asp-route-id="@Model.Solution.Id">Edit</a>
+        }
+    </div>
+</div>
+
+@if (Model.Solution.Project is not null)
+{
+    <p class="mb-3">Part of project:
+        <a asp-page="/Projects/Details" asp-route-id="@Model.Solution.Project.Id">@Model.Solution.Project.Name</a>
+    </p>
+}
+
+<partial name="_VersionSwitcher" model='new ITKnowledgeBase.Models.VersionSwitcher("Solution", Model.Solution.Id, Model.Versions, Model.ShownVersion, CurrentUser.CanWrite)' />
+
+<div class="kb-detail-card kb-content" id="solutionContent">
+    @if (!string.IsNullOrWhiteSpace(Model.Solution.ContentHtml))
+    {
+        @Html.Raw(Model.Solution.ContentHtml)
+    }
+    else
+    {
+        <p class="text-muted">No details yet.</p>
+    }
+</div>
+
+<partial name="_Attachments" model='new ITKnowledgeBase.Models.AttachmentPanel("Solution", Model.Solution.Id, Model.Attachments, Model.CanEdit)' />
+
+@if (Model.Solution.Scripts.Any())
+{
+    <h2 class="h5 mb-3 mt-4">Related scripts</h2>
+    <div class="kb-mini-list">
+        @foreach (var sc in Model.Solution.Scripts)
+        {
+            <a class="kb-mini" asp-page="/Scripts/Details" asp-route-id="@sc.Id">
+                <span class="kb-type-badge script">@sc.Language</span>
+                <span class="kb-mini-title">@sc.Title</span>
+                <span class="kb-mini-meta">@sc.Description</span>
+            </a>
+        }
+    </div>
+}
+
+<partial name="_RelatedItems" model='new ITKnowledgeBase.Models.RelatedPanel("Solution", Model.Solution.Id, Model.CanEdit)' />
+
+<partial name="_Comments" model='new ITKnowledgeBase.Models.CommentPanel("Solution", Model.Solution.Id, Model.Comments, CurrentUser.Name, CurrentUser.IsAdmin)' />
+
+<p class="text-muted mt-4" style="font-size:.82rem;">
+    @Model.Solution.ViewCount view(s)
+    @if (Model.Solution.TicketCount is > 0)
+    {
+        <text> · resolved @Model.Solution.TicketCount.Value.ToString("N0") ticket(s)</text>
+    }
+</p>
+
+@section Scripts {
+<script>
+(function () {
+    var title = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Solution.Title));
+    var content = document.getElementById('solutionContent');
+    var steps = content ? content.innerText.trim() : '';
+    var text = title + "\n\n" + steps + "\n\nRef: " + window.location.href;
+    var copyBtn = document.getElementById('copyStepsBtn');
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(text).then(function () {
+            var o = copyBtn.textContent; copyBtn.textContent = 'Copied!'; setTimeout(function () { copyBtn.textContent = o; }, 1500);
+        });
+    });
+})();
+</script>
+}

@@ -1,0 +1,195 @@
+@page
+@model ITKnowledgeBase.Pages.GetStarted.ManageModel
+@{
+    ViewData["Title"] = Model.Tailoring ? $"Roadmap for {Model.TargetName}" : "Manage roadmap";
+}
+
+<div class="kb-page-head">
+    <div>
+        <h1>@(Model.Tailoring ? $"{Model.TargetName}’s roadmap" : "Manage Newcomer roadmap")</h1>
+        <p class="kb-sub">
+            @if (Model.Tailoring)
+            {
+                <text>The shared template, tailored for <strong>@Model.TargetName</strong>. Customise or skip a step for them alone, or add one only they get — the template everyone else follows stays as it is.</text>
+            }
+            else
+            {
+                <text>The shared template: add, edit and order the steps every newcomer starts from. To change one person’s copy, pick them below.</text>
+            }
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" asp-page="Index" asp-route-newcomer="@Model.Newcomer">← Back to Newcomer</a>
+</div>
+
+@if (Model.Choices.Count > 0)
+{
+    <div class="kb-detail-card kb-newcomer-pick">
+        <span class="kb-pick-label">Editing</span>
+        <div class="kb-pick-buttons" role="group" aria-label="Whose roadmap to edit">
+            <a class="btn btn-sm @(Model.Tailoring ? "btn-outline-secondary" : "btn-kb")" asp-page="Manage">Shared template</a>
+            @foreach (var c in Model.Choices)
+            {
+                var username = c.Assignment.NewcomerUsername;
+                var picked = string.Equals(username, Model.Target, StringComparison.OrdinalIgnoreCase);
+                <a class="btn btn-sm @(picked ? "btn-kb" : "btn-outline-secondary")"
+                   asp-page="Manage" asp-route-newcomer="@username" aria-current="@(picked ? "true" : null)">
+                    @c.NewcomerName <span class="kb-pick-count">@c.Done/@c.Total</span>
+                </a>
+            }
+        </div>
+    </div>
+}
+
+<div class="kb-detail-card">
+    <h2 class="h5 mb-3">
+        @if (Model.Editing) { <text>Edit step #@Model.Input.Id</text> }
+        else if (Model.Tailoring) { <text>Add a step just for @Model.TargetName</text> }
+        else { <text>Add a step to the template</text> }
+    </h2>
+    <form method="post" asp-page-handler="Save" asp-route-newcomer="@Model.Newcomer">
+        <input type="hidden" asp-for="Input.Id" />
+        <div class="row g-2">
+            <div class="col-md-8">
+                <label class="form-label" asp-for="Input.Title"></label>
+                <input class="form-control" asp-for="Input.Title" placeholder="e.g. Change your temporary password" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" asp-for="Input.Stage"></label>
+                <input class="form-control" asp-for="Input.Stage" placeholder="First day" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" asp-for="Input.SortOrder"></label>
+                <input class="form-control" type="number" asp-for="Input.SortOrder" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" asp-for="Input.DueOffsetDays"></label> <span class="kb-required" title="Required" aria-hidden="true">*</span>
+                <input class="form-control" type="number" min="1" max="365" required asp-for="Input.DueOffsetDays" />
+                <div class="form-text">The deadline: the newcomer’s due date is their pairing date plus this many days.</div>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label" asp-for="Input.Description"></label>
+                <textarea class="form-control" asp-for="Input.Description" rows="2" placeholder="Optional short summary shown under the step in the checklist"></textarea>
+            </div>
+            <div class="col-md-12 mt-3">
+                @await Html.PartialAsync("_FeaturedVideoEditor", Model.Input, new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { TemplateInfo = { HtmlFieldPrefix = "Input" } })
+            </div>
+            <div class="col-md-12">
+                @await Html.PartialAsync("_RichEditor", new ITKnowledgeBase.Models.EditorField("editorContent", "Input.ContentHtml", Model.Input.ContentHtml, "Step page (images, video, instructions)"))
+            </div>
+            <div class="col-md-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" asp-for="Input.IsActive" id="active" />
+                    <label class="form-check-label" for="active">Active</label>
+                </div>
+            </div>
+        </div>
+        <div class="mt-3">
+            <button type="submit" class="btn btn-kb">@(Model.Editing ? "Save changes" : "Add step")</button>
+            @if (Model.Editing)
+            {
+                <a class="btn btn-outline-secondary" asp-page="Manage" asp-route-newcomer="@Model.Newcomer">Cancel / new</a>
+                <a class="btn btn-outline-secondary" asp-page="Step" asp-route-id="@Model.Input.Id" asp-route-newcomer="@Model.Newcomer">Open step page</a>
+            }
+        </div>
+    </form>
+
+    @if (Model.Editing)
+    {
+        <partial name="_Attachments" model='new ITKnowledgeBase.Models.AttachmentPanel(ITKnowledgeBase.Services.RoadmapService.OwnerType, Model.Input.Id, Model.Attachments, true)' />
+    }
+    else
+    {
+        <p class="text-muted mt-3 mb-0">Attachments can be added once the step is saved.</p>
+    }
+</div>
+
+<div class="kb-detail-card">
+    <h2 class="h5 mb-3">Steps (@Model.Items.Count)</h2>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="text-muted mb-0">No steps yet — add your first above.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Order</th><th>Stage</th><th>Step</th><th>Due</th>
+                        @if (Model.Tailoring) { <th>Source</th> }
+                        <th>Active</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr class="@(i.IsActive ? "" : "text-muted")">
+                            <td>@i.SortOrder</td>
+                            <td>@i.Stage</td>
+                            <td>
+                                <a asp-page="Step" asp-route-id="@i.Id" asp-route-newcomer="@Model.Newcomer"><strong>@i.Title</strong></a>
+                            </td>
+                            <td>@(i.DueOffsetDays is int d ? $"{d} d" : "—")</td>
+                            @if (Model.Tailoring)
+                            {
+                                <td>
+                                    @if (i.IsTemplate) { <span class="text-muted">Shared</span> }
+                                    else if (i.TemplateItemId is not null) { <span class="kb-tailored-badge">tailored</span> }
+                                    else { <span class="kb-tailored-badge">only theirs</span> }
+                                </td>
+                            }
+                            <td>@(i.IsActive ? "Yes" : "No")</td>
+                            <td class="text-end kb-step-actions">
+                                @if (!Model.Tailoring)
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-page="Manage" asp-route-edit="@i.Id">Edit</a>
+                                    <form method="post" asp-page-handler="Delete" class="d-inline" onsubmit="return confirm('Delete this step? Every newcomer loses it, along with their tick and any tailored copy.');">
+                                        <input type="hidden" name="id" value="@i.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                }
+                                else if (i.IsTemplate)
+                                {
+                                    @* Still the shared step: customising or skipping makes them their own copy first. *@
+                                    <form method="post" asp-page-handler="Tailor" asp-route-newcomer="@Model.Newcomer" class="d-inline">
+                                        <input type="hidden" name="id" value="@i.Id" />
+                                        <button type="submit" name="hide" value="false" class="btn btn-sm btn-outline-secondary">Customise</button>
+                                        <button type="submit" name="hide" value="true" class="btn btn-sm btn-outline-secondary">Skip</button>
+                                    </form>
+                                }
+                                else if (i.TemplateItemId is int templateId)
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-page="Manage" asp-route-newcomer="@Model.Newcomer" asp-route-edit="@i.Id">Edit</a>
+                                    <form method="post" asp-page-handler="Tailor" asp-route-newcomer="@Model.Newcomer" class="d-inline">
+                                        <input type="hidden" name="id" value="@templateId" />
+                                        <button type="submit" name="hide" value="@(i.IsActive ? "true" : "false")" class="btn btn-sm btn-outline-secondary">@(i.IsActive ? "Skip" : "Restore")</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Reset" asp-route-newcomer="@Model.Newcomer" class="d-inline"
+                                          onsubmit="return confirm('Drop this copy and go back to the shared step? Their tick is kept.');">
+                                        <input type="hidden" name="id" value="@templateId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Reset to template</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-page="Manage" asp-route-newcomer="@Model.Newcomer" asp-route-edit="@i.Id">Edit</a>
+                                    <form method="post" asp-page-handler="Delete" asp-route-newcomer="@Model.Newcomer" class="d-inline" onsubmit="return confirm('Delete this step? Only this newcomer has it.');">
+                                        <input type="hidden" name="id" value="@i.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/lib/quill/quill.js"></script>
+    <script src="~/lib/quill-table-better/quill-table-better.js"></script>
+    <script src="~/js/kb-editor.js"></script>
+    <script src="~/js/featured-video.js"></script>
+}

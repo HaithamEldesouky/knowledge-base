@@ -1,0 +1,33 @@
+@model ITKnowledgeBase.Models.IFeaturedVideo
+@* The "Featured video" section of the Project form and the Newcomer step form. Render it with the
+   form's HtmlFieldPrefix ("Project" / "Input") so the hidden fields bind. wwwroot/js/featured-video.js
+   uploads through /api/upload, fills the hidden fields and reads the duration from the video. *@
+<div class="mb-4 kb-video-editor" data-kb-video>
+    <label class="form-label fw-semibold">Featured video</label>
+    <div class="form-text mt-0 mb-2">Optional. Shown full width at the top of the page, above the text. Upload an MP4 or WebM (up to 200 MB) with WebVTT captions, or paste a link to Stream, SharePoint or YouTube.</div>
+
+    <input type="hidden" asp-for="VideoUrl" data-kb-video-url />
+    <input type="hidden" asp-for="VideoCaptionsUrl" data-kb-video-captions />
+    <input type="hidden" asp-for="VideoDurationSeconds" data-kb-video-duration />
+
+    <div class="kb-video-preview" data-kb-video-preview></div>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <label class="btn btn-sm btn-outline-secondary mb-0">
+            Upload video…
+            <input type="file" accept="video/mp4,video/webm,.mp4,.webm,.m4v,.mov,.ogg" hidden data-kb-video-file />
+        </label>
+        <label class="btn btn-sm btn-outline-secondary mb-0" data-kb-video-needs>
+            Upload captions (.vtt)…
+            <input type="file" accept=".vtt,text/vtt" hidden data-kb-video-captions-file />
+        </label>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-kb-video-needs data-kb-video-remove-captions>Remove captions</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" data-kb-video-needs data-kb-video-remove>Remove video</button>
+        <span class="text-muted small" data-kb-video-status role="status"></span>
+    </div>
+
+    <div class="input-group input-group-sm kb-video-linkrow">
+        <input type="text" inputmode="url" class="form-control" placeholder="…or paste a video link (https://…)" data-kb-video-link aria-label="Video link" />
+        <button type="button" class="btn btn-outline-secondary" data-kb-video-use-link>Use link</button>
+    </div>
+</div>

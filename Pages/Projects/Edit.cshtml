@@ -1,0 +1,39 @@
+@page "{id:int}"
+@model ITKnowledgeBase.Pages.Projects.EditModel
+@{
+    ViewData["Title"] = "Edit " + Model.Project.Name;
+    ViewData["Users"] = Model.Users;
+    ViewData["CanManage"] = Model.CanManage;
+    ViewData["SelectedEditors"] = Model.SelectedEditors;
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Details" asp-route-id="@Model.Project.Id" class="text-decoration-none">&larr; Back to project</a></p>
+        <h1>Edit project</h1>
+    </div>
+</div>
+
+<div class="kb-detail-card">
+    <form method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Project.Id" />
+        @await Html.PartialAsync("_ProjectForm", Model.Project, new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { TemplateInfo = { HtmlFieldPrefix = "Project" } })
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-kb">Save changes</button>
+            <a class="btn btn-outline-secondary" asp-page="Details" asp-route-id="@Model.Project.Id">Cancel</a>
+            @if (CurrentUser.CanDelete && Model.CanManage)
+            {
+                <button type="submit" class="btn btn-outline-danger ms-auto"
+                        asp-page-handler="Delete" asp-route-id="@Model.Project.Id"
+                        onclick="return confirm('Delete this project? This cannot be undone.');">Delete</button>
+            }
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/lib/quill/quill.js"></script>
+    <script src="~/lib/quill-table-better/quill-table-better.js"></script>
+    <script src="~/js/kb-editor.js"></script>
+    <script src="~/js/featured-video.js"></script>
+}

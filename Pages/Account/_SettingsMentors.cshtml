@@ -1,0 +1,75 @@
+@model ITKnowledgeBase.Pages.Account.SettingsModel
+@{
+    var byName = Model.Users.ToDictionary(u => u.Username);
+    string Name(string username) => byName.TryGetValue(username, out var u) ? u.DisplayName : username;
+    bool NoEmail(string username) => !byName.TryGetValue(username, out var u) || string.IsNullOrWhiteSpace(u.Email);
+    var mentors = Model.Users.Where(u => u.IsMentor).ToList();
+}
+
+<div class="kb-detail-card">
+    <h2 class="h5 mb-3">Newcomer mentors</h2>
+    <p class="kb-sub mb-3">
+        Pair each newcomer with a mentor. The mentor gets an in-app bell and, if they have an email
+        address, a mail for every roadmap step the newcomer completes and a handover mail at 100%.
+        Only users holding the <strong>Mentor</strong> capability can be picked.
+    </p>
+
+    @if (Model.MentorAssignments.Count > 0)
+    {
+        <div class="table-responsive">
+            <table class="kb-history mb-3">
+                <thead><tr><th>Newcomer</th><th>Mentor</th><th>Handover</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.MentorAssignments)
+                    {
+                        <tr>
+                            <td>@Name(a.NewcomerUsername)</td>
+                            <td>
+                                @Name(a.MentorUsername)
+                                @if (NoEmail(a.MentorUsername))
+                                {
+                                    <div class="form-text m-0">No email — bell only. Add one under Users.</div>
+                                }
+                            </td>
+                            <td>@(a.HandoverConfirmedAt is { } c ? "✓ " + c.ToLocalTime().ToString("dd MMM yyyy") : "Open")</td>
+                            <td class="text-end">
+                                <form method="post" asp-page-handler="UnassignMentor" class="d-inline"
+                                      onsubmit="return confirm('Remove this mentor assignment?');">
+                                    <input type="hidden" name="id" value="@a.Id" />
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (mentors.Count == 0)
+    {
+        <div class="form-text">Nobody holds the Mentor capability yet — tick it for someone under Users first.</div>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="AssignMentor" class="row g-2 align-items-center">
+            <div class="col-sm-5">
+                <select name="AssignNewcomer" class="form-select" aria-label="Newcomer" required>
+                    <option value="">Newcomer…</option>
+                    @foreach (var u in Model.Users) { <option value="@u.Username">@u.DisplayName</option> }
+                </select>
+            </div>
+            <div class="col-sm-5">
+                <select name="AssignMentor" class="form-select" aria-label="Mentor" required>
+                    <option value="">Mentor…</option>
+                    @foreach (var u in mentors)
+                    {
+                        <option value="@u.Username">@u.DisplayName@(string.IsNullOrWhiteSpace(u.Email) ? " (no email — bell only)" : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-2 d-grid"><button type="submit" class="btn btn-kb">Assign</button></div>
+            <div class="form-text">Assigning a newcomer who already has a mentor replaces the old one.</div>
+        </form>
+    }
+</div>

@@ -1,0 +1,83 @@
+@model ITKnowledgeBase.Models.Request
+@{
+    var categories = ViewData["Categories"] as IEnumerable<string> ?? Enumerable.Empty<string>();
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<partial name="_RequiredLegend" />
+
+<div class="row">
+    <div class="col-md-8 mb-3">
+        <label asp-for="Title" class="form-label fw-semibold"></label>
+        <input asp-for="Title" class="form-control" placeholder="e.g. Microsoft 365 subscription" />
+        <div class="form-text">The kind of request, as the person raising it would describe it.</div>
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="Category" class="form-label fw-semibold"></label>
+        <input asp-for="Category" class="form-control" list="requestCategoryOptions" placeholder="e.g. Subscriptions, Access" />
+        <datalist id="requestCategoryOptions">
+            @foreach (var c in categories) { <option value="@c"></option> }
+        </datalist>
+        <span asp-validation-for="Category" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Handling" class="form-label fw-semibold"></label>
+    <input asp-for="Handling" class="form-control" placeholder="Approval: Alex Morgan &rarr; Sam Patel &rarr; Jordan Lee" />
+    <div class="form-text">
+        The one line somebody scanning the Queue needs — who this goes to. An approval chain in order,
+        or where the ticket is transferred to. Shown on the card without opening it; the entry's page shows
+        only the details below, so write the ServiceDesk Plus template and the full steps there.
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Tags" class="form-label fw-semibold"></label>
+    <input asp-for="Tags" class="form-control" placeholder="comma, separated, tags" />
+</div>
+
+<div class="mb-3">
+    <label asp-for="Summary" class="form-label fw-semibold"></label>
+    <textarea asp-for="Summary" class="form-control" rows="2" placeholder="One line shown in the Queue list"></textarea>
+</div>
+
+<div class="mb-4">
+    <label class="form-label fw-semibold">Thumbnail image</label>
+    @if (!string.IsNullOrEmpty(Model.ThumbnailUrl))
+    {
+        <div class="mb-2"><img src="@Model.ThumbnailUrl" alt="current thumbnail" style="height:90px;border-radius:8px;" /></div>
+    }
+    @if (ViewData["ApprovalEdit"] is true)
+    {
+        <div class="form-text">Kept as submitted; the thumbnail can't be changed while approving.</div>
+    }
+    else
+    {
+        <input type="file" name="Thumbnail" accept="image/*" class="form-control" />
+        <div class="form-text">Optional. Shown on the card.</div>
+    }
+</div>
+
+<div class="mb-4">
+    @await Html.PartialAsync("_RichEditor", new ITKnowledgeBase.Models.EditorField("editorContent", "QueueItem.ContentHtml", Model.ContentHtml, "Details"))
+</div>
+
+@if (ViewData["ApprovalEdit"] is not true)
+{
+<div class="mb-3 kb-publish-toggle">
+    <div class="form-check">
+        <input asp-for="IsPublished" class="form-check-input" />
+        <label class="form-check-label" asp-for="IsPublished">Published</label>
+    </div>
+    <div class="form-text">Uncheck to save as a <strong>draft</strong> — only editors see drafts until you publish.</div>
+</div>
+<div class="mb-3">
+    <div class="form-check">
+        <input asp-for="IsPinned" class="form-check-input" />
+        <label class="form-check-label" asp-for="IsPinned"></label>
+    </div>
+    <div class="form-text">A pinned entry shows first in the Queue with a ★, whatever the sort. Keep it for the few processes nobody may miss.</div>
+</div>
+}

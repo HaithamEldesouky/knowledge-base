@@ -1,0 +1,62 @@
+@page "{id:int}"
+@model ITKnowledgeBase.Pages.GetStarted.StepModel
+@{
+    ViewData["Title"] = Model.Item.Title;
+}
+
+<div class="kb-page-head">
+    <div>
+        <p class="mb-1"><a asp-page="Index" asp-route-newcomer="@Model.Newcomer" class="text-decoration-none">&larr; Newcomer roadmap</a></p>
+        <div class="kb-row-head">
+            @if (!string.IsNullOrWhiteSpace(Model.Item.Stage)) { <span class="kb-tag">@Model.Item.Stage</span> }
+            <h1 class="mb-0">@Model.Item.Title</h1>
+            @if (!Model.Item.IsActive) { <span class="kb-draft-badge">Inactive</span> }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Item.Description))
+        {
+            <p class="kb-sub mt-2">@Model.Item.Description</p>
+        }
+        @if (RoadmapDeadline.Describe(Model.Item, Model.PairedAt, Model.Done, Model.Now) is { } due)
+        {
+            <p class="kb-road-due @(RoadmapDeadline.IsOverdue(RoadmapDeadline.DueOn(Model.Item, Model.PairedAt), Model.Done, Model.Now) ? "kb-overdue" : "") mb-0">@due</p>
+        }
+    </div>
+    <div class="kb-actions">
+        @if (CurrentUser.IsAuthenticated && Model.Target is not null)
+        {
+            <form method="post" asp-page-handler="Toggle" asp-route-id="@Model.Item.Id" class="d-inline">
+                <input type="hidden" name="newcomer" value="@Model.Newcomer" />
+                <button type="submit" class="btn @(Model.Done ? "btn-success" : "btn-outline-secondary")">
+                    @if (Model.IsSelf) { <text>@(Model.Done ? "✓ Completed" : "Mark complete")</text> }
+                    else { <text>@(Model.Done ? $"✓ Completed by {Model.TargetName}" : $"Mark complete for {Model.TargetName}")</text> }
+                </button>
+            </form>
+        }
+        @if (Model.ShowCustomise)
+        {
+            <form method="post" asp-page-handler="Customise" asp-route-id="@Model.Item.Id" class="d-inline">
+                <input type="hidden" name="newcomer" value="@Model.Newcomer" />
+                <button type="submit" class="btn btn-outline-secondary">Customise for this newcomer</button>
+            </form>
+        }
+        else if (Model.CanManage)
+        {
+            <a class="btn btn-outline-secondary" asp-page="Manage" asp-route-newcomer="@Model.Newcomer" asp-route-edit="@Model.Item.Id">Edit</a>
+        }
+    </div>
+</div>
+
+<partial name="_FeaturedVideo" model="Model.Item" />
+
+<div class="kb-detail-card kb-content">
+    @if (!string.IsNullOrWhiteSpace(Model.Item.ContentHtml))
+    {
+        @Html.Raw(Model.Item.ContentHtml)
+    }
+    else
+    {
+        <p class="text-muted mb-0">No details yet.</p>
+    }
+</div>
+
+<partial name="_Attachments" model='new ITKnowledgeBase.Models.AttachmentPanel(ITKnowledgeBase.Services.RoadmapService.OwnerType, Model.Item.Id, Model.Attachments, Model.CanManage)' />

@@ -1,0 +1,61 @@
+@model ITKnowledgeBase.Pages.Account.SettingsModel
+@{
+    string Name(string username) => Model.Users.FirstOrDefault(u => u.Username == username)?.DisplayName ?? username;
+}
+
+<div class="kb-detail-card">
+    <h2 class="h5 mb-2">Approvers</h2>
+    <p class="kb-sub mb-3">
+        Choose who approves changes on each card. <strong>Any admin</strong> is the default. A named
+        user — admin or not — becomes the <em>only</em> approver of that card: admins can no longer
+        approve there, and that user's own changes on the card go live directly. Attachments, notes
+        and links follow their item's card. Capabilities are granted per user on the Users tab.
+    </p>
+
+    <div class="table-responsive">
+        <table class="kb-history mb-0">
+            <thead><tr><th>Card</th><th>Approver</th></tr></thead>
+            <tbody>
+                @foreach (var card in ITKnowledgeBase.Services.ContentTypes.All)
+                {
+                    Model.CardApprovers.TryGetValue(card, out var current);
+                    <tr>
+                        <td>@ITKnowledgeBase.Pages.Account.SettingsModel.CardLabel(card)</td>
+                        <td>
+                            <form method="post" asp-page-handler="CardApprover" class="d-flex gap-2 align-items-center">
+                                <input type="hidden" name="card" value="@card" />
+                                <select name="approver" class="form-select form-select-sm" aria-label="Approver for @ITKnowledgeBase.Pages.Account.SettingsModel.CardLabel(card)">
+                                    <option value="" selected="@(current is null)">Any admin</option>
+                                    @foreach (var u in Model.Users)
+                                    {
+                                        <option value="@u.Username" selected="@(current == u.Username)">@u.DisplayName (@u.Username)</option>
+                                    }
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+                            </form>
+                            @if (current is not null)
+                            {
+                                <div class="form-text m-0">Only @Name(current) approves this card.</div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="kb-detail-card mt-3">
+    <h2 class="h5 mb-2">Review period</h2>
+    <p class="kb-sub mb-3">
+        An item not edited or marked as reviewed for this long is listed on the
+        <a asp-page="/Audit/Index">Audit</a> page as stale.
+    </p>
+    <form method="post" asp-page-handler="ReviewPeriod" class="d-flex gap-2 align-items-center">
+        <input type="number" name="months" class="form-control form-control-sm" style="max-width:110px"
+               min="@ITKnowledgeBase.Services.ReviewService.MinMonths" max="@ITKnowledgeBase.Services.ReviewService.MaxMonths"
+               value="@Model.Config.ReviewPeriodMonths" required aria-label="Review period in months" />
+        <span>month(s)</span>
+        <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+    </form>
+</div>
